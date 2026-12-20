@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use MawjGate or the MARSA allocation algorithm, please cite it as below."
+title: "MawjGate: last-mile cyclone decision gate and MARSA recall/shelter allocation"
+authors:
+  - family-names: "AL-MAHMODI"
+    given-names: "Sharif Ahmed Mohammed Musaed"
+version: "0.1.0"
+date-released: "2026-12-20"
+license: MIT
+abstract: >-
+  Offline zero-dependency decision layer below official cyclone
+  forecasts: per-segment probability of damaging impact within
+  72 hours (IBTrACS since 1980, 4854 storms, grouped AUC
+  0.922, leave-North-Indian-out AUC 0.890), a
+  cost-calibrated boat-recall/shelter gate with safety-inflated
+  odds and stale-advisory refusal, adapted-CLIPER ETA, and MARSA
+  (Margin-Aware Recall & Shelter Allocation), an original
+  allocation algorithm by Sharif Ahmed Mohammed Musaed
+  AL-MAHMODI, with an Arabic control sheet for Arabian Sea coasts.
+keywords: [cyclone, early-warning, MARSA, allocation, arabian-sea]

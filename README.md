@@ -1,0 +1,81 @@
+# MawjGate — last-mile cyclone decision gate
+
+**The forecast tells you where the storm goes. MawjGate tells a
+coastal coordinator which segments act tonight, in what order,
+with the teams and kits they actually have.**
+
+Chapala (2015) affected up to 1.1 million people in Socotra,
+Hadramaut and Shabwah (OCHA); Mekunu (2018) dropped 328 mm on
+Salalah in 36 h (WMO); Al-Mahra's early-warning system, sought in
+2022, is still inactive (Sana'a Center). The missing layer is not
+another forecast — RSMC New Delhi, JTWC, NHC and WeatherNext own
+that — it is the segment-level decision: recall which boats, open
+which shelters, send the five warden teams where?
+
+## Measured, not asserted
+Trained on NOAA IBTrACS best tracks since 1980 (4,854
+storms, 11,788 daily snapshots, 419,488
+storm x segment rows; damaging impact = centre within 150 km at
+>=64 kt within 72 h; GeoNames cities as segment exposure):
+
+- Grouped-by-storm AUC **0.922**, AP 0.782
+- Temporal holdout 2015+ AUC **0.930**, AP 0.788
+  (logistic AUC 0.934 / AP 0.774;
+  wind-distance-alignment heuristic AUC 0.775)
+- Leave-North-Indian-out (Arabian Sea basin never trained on)
+  AUC **0.890**, AP 0.758
+- Full-candidate 2015+ evaluation: 247,635 segment rows,
+  prevalence 3.3%, AUC 0.928, AP 0.353
+- Safety gate: kappa 1.75 clears 76.5%
+  of segments as WATCH with realised damaging impact
+  0.5% (declared tolerance 0.5%)
+- MARSA allocation backtest (582 snapshots, 2015+
+  storms, pre-2015 model, 5 teams): captures
+  **43.9%** of impacted population,
+  matching the strongest simple ranking (prob x pop
+  44.0%) while also guaranteeing
+  district equity and lead-time feasibility, and beating it on
+  impacted-segment capture (5.2% vs
+  5.0%); vs
+  35.6% pop-only,
+  4.0% nearest,
+  1.6% random
+
+![Real CLI output on the Chapala example](docs/screenshots/01-cli-assess.png)
+![Measured skill and calibration](docs/screenshots/02-measured-skill.png)
+![MARSA policy backtest](docs/screenshots/03-policy-backtest.png)
+
+## Quick start
+    pip install .
+    mawjgate assess examples/chapala-2015-10-31.json
+
+Offline, zero runtime dependencies, Arabic control sheet on every
+run. An advisory older than 12 hours is refused
+(`STALE_ADVISORY`) — acting on a stale fix recalls boats into the
+storm. WATCH never means safe; the official advisory always
+overrides this tool.
+
+## How it works
+Per segment: P(damaging impact within 72 h) from auditable
+gradient-boosted stumps (population is exposure, never a
+feature), safety-inflated odds, cost-ratio gate
+(PREPARE 0.04 / RECALL_BOATS 0.12 / OPEN_SHELTERS 0.30), then
+**MARSA** (Margin-Aware Recall & Shelter Allocation, original
+algorithm by Sharif Ahmed Mohammed Musaed AL-MAHMODI): equity
+floor per district, lead-time feasibility margin, redundancy
+decay for shared catchments, travel penalty. Segment ETA uses an
+adapted CLIPER heading with basin/latitude recurvature drift,
+measured before/after against plain persistence.
+
+Docs: [algorithms](docs/algorithms.md) ·
+[benchmarks](docs/benchmarks.md) ·
+[prior art & market](docs/prior-art-and-market.md) ·
+[operations & safety](docs/operations-and-safety.md) ·
+[architecture](docs/architecture.md) ·
+[CLI](docs/cli-reference.md) · [FAQ](docs/faq.md) ·
+[scorecard](docs/scorecard-and-harsh-judge.md)
+
+Reproduce: `python3 scripts/fetch_data.py --data-dir data &&
+python3 scripts/train.py --data-dir data` (numpy only).
+MIT licence. Built with AI assistance under the author's
+direction; see docs/algorithms.md for the disclosure.

@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mawjgate"
+version = "0.1.0"
+description = "Last-mile cyclone decision gate: segment impact probability, boat-recall/shelter gate and MARSA team allocation (offline, zero dependencies, Arabic sheet)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [{ name = "Sharif Ahmed Mohammed Musaed AL-MAHMODI" }]
+keywords = ["cyclone", "early-warning", "arabian-sea", "allocation", "arabic", "disaster-preparedness"]
+
+[project.scripts]
+mawjgate = "mawjgate.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mawjgate = ["data/*.json"]

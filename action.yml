@@ -1,0 +1,13 @@
+name: "MawjGate assess"
+description: "Run the MawjGate cyclone decision gate on a JSON input in CI"
+inputs:
+  input:
+    description: "Path to the assessment JSON file"
+    required: true
+runs:
+  using: "composite"
+  steps:
+    - shell: bash
+      run: |
+        python3 -m pip install --quiet "${{ github.action_path }}"
+        mawjgate assess "${{ inputs.input }}"
