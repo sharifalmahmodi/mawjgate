@@ -1,0 +1,166 @@
+import copy
+import json
+import math
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+from mawjgate.allocate import gate_for, marsa_allocate  # noqa: E402
+from mawjgate.cli import assess  # noqa: E402
+from mawjgate.features import derive, haversine_km  # noqa: E402
+from mawjgate.model import load_model, predict_proba, safety_upper  # noqa: E402
+from mawjgate.report import render  # noqa: E402
+
+STORM = {"name": "TEST", "lat": 14.0, "lon": 58.0, "wind_kt": 110,
+         "pres_mb": 950, "heading_deg": 270, "speed_kt": 10,
+         "wind_24h_ago_kt": 85, "dist2land_km": 600, "age_h": 96,
+         "basin": "NI"}
+
+
+def seg(name, lat, lon, pop=100000, district="D1", **kw):
+    base = {"name": name, "district": district, "lat": lat, "lon": lon,
+            "population": pop, "boats": 100, "shelter_capacity": 10000,
+            "vulnerability": 0.8, "travel_hours": 4}
+    base.update(kw)
+    return base
+
+
+class TestFeatures(unittest.TestCase):
+    def test_haversine_known(self):
+        # Sanaa -> Aden roughly 300 km
+        d = haversine_km(15.35, 44.21, 12.80, 45.03)
+        self.assertTrue(280 < d < 330)
+
+    def test_alignment_ahead_vs_behind(self):
+        ahead, _ = derive(STORM, seg("A", 14.0, 54.0), 10)
+        behind, _ = derive(STORM, seg("B", 14.0, 62.0), 10)
+        self.assertGreater(ahead["alignment"], 0.9)
+        self.assertLess(behind["alignment"], -0.9)
+        self.assertLess(ahead["eta_h"], 900)
+        self.assertEqual(behind["eta_h"], 999.0)
+
+    def test_population_not_a_feature(self):
+        f1, _ = derive(STORM, seg("A", 14.0, 54.0, pop=1000), 10)
+        f2, _ = derive(STORM, seg("A", 14.0, 54.0, pop=10_000_000), 10)
+        self.assertEqual(f1, f2)
+
+
+class TestModel(unittest.TestCase):
+    def test_probability_range_and_distance_monotonic(self):
+        near, _ = derive(STORM, seg("N", 14.0, 55.0), 10)
+        far, _ = derive(STORM, seg("F", 14.0, 48.0), 10)
+        behind, _ = derive(STORM, seg("B", 14.0, 64.0), 10)
+        p_near, p_far, p_behind = (predict_proba(f)
+                                   for f in (near, far, behind))
+        for p in (p_near, p_far, p_behind):
+            self.assertTrue(0.0 < p < 1.0)
+        self.assertGreater(p_near, p_behind)
+
+    def test_safety_upper_inflates_but_bounded(self):
+        model = load_model()
+        self.assertGreaterEqual(model["safety_kappa"], 1.0)
+        for p in (0.001, 0.04, 0.3, 0.9):
+            u = safety_upper(p, model)
+            self.assertGreaterEqual(u, p)
+            self.assertLess(u, 1.0)
+
+
+class TestGate(unittest.TestCase):
+    def test_thresholds(self):
+        self.assertEqual(gate_for(0.35), "OPEN_SHELTERS")
+        self.assertEqual(gate_for(0.15), "RECALL_BOATS")
+        self.assertEqual(gate_for(0.05), "PREPARE")
+        self.assertEqual(gate_for(0.01), "WATCH")
+
+    def test_stale_overrides_everything(self):
+        self.assertEqual(gate_for(0.99, stale=True), "STALE_ADVISORY")
+
+
+class TestMarsa(unittest.TestCase):
+    def _segs(self):
+        rows = []
+        for i, (name, lat, lon, pop, dist) in enumerate([
+                ("A", 14.0, 54.0, 300000, "D1"),
+                ("B", 14.1, 54.1, 290000, "D1"),
+                ("C", 16.0, 52.0, 50000, "D2"),
+                ("D", 12.0, 50.0, 40000, "D3")]):
+            rows.append({**seg(name, lat, lon, pop, dist),
+                         "p_gate": 0.5 - 0.05 * i, "eta_adj_h": 48.0})
+        return rows
+
+    def test_equity_floor_covers_districts(self):
+        schedule, alloc, summary = marsa_allocate(
+            self._segs(), teams=3, shelter_kits=100000)
+        districts = {a["district"] for a in schedule}
+        self.assertEqual(len(schedule), 3)
+        self.assertGreaterEqual(len(districts), 2)
+        self.assertEqual(summary["teams_used"], 3)
+
+    def test_stale_allocates_nothing(self):
+        schedule, alloc, summary = marsa_allocate(
+            self._segs(), teams=3, shelter_kits=100000, stale=True)
+        self.assertEqual(schedule, [])
+        self.assertTrue(all(s["gate"] == "STALE_ADVISORY" for s in alloc))
+
+    def test_feasibility_discounts_late_action(self):
+        rows = self._segs()
+        rows[0]["eta_adj_h"] = 2.0     # cannot finish in time
+        rows[1]["eta_adj_h"] = 72.0
+        _, alloc, _ = marsa_allocate(rows, teams=1, shelter_kits=100000,
+                                     use_equity=False)
+        by_name = {s["name"]: s for s in alloc}
+        self.assertLess(by_name["A"]["feasibility"],
+                        by_name["B"]["feasibility"])
+
+    def test_kits_never_exceed_budget(self):
+        _, alloc, summary = marsa_allocate(
+            self._segs(), teams=4, shelter_kits=300)
+        self.assertLessEqual(summary["kits_used"], 300)
+
+
+class TestAssess(unittest.TestCase):
+    PAYLOAD = {
+        "as_of": "2015-10-31T12:00:00Z",
+        "advisory_time": "2015-10-31T09:00:00Z",
+        "teams": 3, "shelter_kits": 6000, "action_hours": 12,
+        "storm": STORM,
+        "segments": [seg("Al Mukalla", 14.54, 49.13, 300000, "Hadramaut"),
+                     seg("Hadibu Socotra", 12.65, 54.02, 60000, "Socotra"),
+                     seg("Salalah", 17.02, 54.09, 330000, "Dhofar"),
+                     seg("Aden", 12.80, 45.03, 1000000, "Aden")],
+    }
+
+    def test_end_to_end_and_arabic_sheet(self):
+        result = assess(copy.deepcopy(self.PAYLOAD))
+        self.assertEqual(len(result["segments"]), 4)
+        text = render(result)
+        self.assertIn("ورقة التحكم", text)
+        self.assertIn("لا يعني الأمان", text)
+        json.dumps(result)  # serialisable
+
+    def test_stale_advisory_refused(self):
+        payload = copy.deepcopy(self.PAYLOAD)
+        payload["advisory_time"] = "2015-10-30T00:00:00Z"
+        result = assess(payload)
+        self.assertTrue(result["summary"]["stale"])
+        self.assertEqual(result["schedule"], [])
+        self.assertIn("STALE", render(result))
+
+    def test_out_of_domain_capped(self):
+        payload = copy.deepcopy(self.PAYLOAD)
+        payload["segments"] = [seg("Faraway", 14.0, 40.0, 5000000, "Far")]
+        result = assess(payload)
+        self.assertTrue(result["segments"][0]["out_of_domain"])
+        self.assertIn(result["segments"][0]["gate"], ("PREPARE", "WATCH"))
+
+    def test_missing_fix_refused(self):
+        payload = copy.deepcopy(self.PAYLOAD)
+        del payload["storm"]["wind_kt"]
+        with self.assertRaises(ValueError):
+            assess(payload)
+
+
+if __name__ == "__main__":
+    unittest.main()
