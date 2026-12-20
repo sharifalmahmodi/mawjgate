@@ -1,0 +1,168 @@
+{
+  "storms": 4854,
+  "snapshots": 11788,
+  "rows_sampled": 419488,
+  "positives": 90838,
+  "weighted_prevalence": 0.03035693578016603,
+  "grouped_by_storm_5fold": {
+    "auc": 0.9215787686454605,
+    "ap": 0.7820463780567369,
+    "brier": 0.1419811674544915
+  },
+  "safety": {
+    "kappa": 1.75,
+    "tolerance": 0.005,
+    "cleared_share_weighted": 0.7648775319307924,
+    "cleared_realised_weighted": 0.004785109710283932
+  },
+  "temporal_holdout_2015plus": {
+    "auc": 0.9301301381051243,
+    "ap": 0.7877307651954027,
+    "brier": 0.13842145401577258
+  },
+  "baselines_temporal": {
+    "logistic": {
+      "auc": 0.9339956975809075,
+      "ap": 0.7742849853498209,
+      "brier": 0.084269184964277
+    },
+    "heuristic_wind_distance_alignment": {
+      "auc": 0.7752953476196999,
+      "ap": 0.5263707745972249,
+      "brier": 0.1517863345886543
+    },
+    "prevalence": 0.029296150415584622
+  },
+  "ablations_temporal": {
+    "without_geometry": {
+      "auc": 0.7644289737124036,
+      "ap": 0.4418796590663421,
+      "brier": 0.19256584253230474
+    },
+    "without_intensity": {
+      "auc": 0.9286119364907914,
+      "ap": 0.7838569594474031,
+      "brier": 0.14630334998950836
+    },
+    "without_context": {
+      "auc": 0.9307115899455347,
+      "ap": 0.7880093883389605,
+      "brier": 0.13834839201962806
+    }
+  },
+  "leave_north_indian_out": {
+    "auc": 0.8900633507936195,
+    "ap": 0.7583975932777978,
+    "brier": 0.15711904306665422
+  },
+  "full_candidate_2015plus": {
+    "auc": 0.9279954104566975,
+    "ap": 0.353369857283093,
+    "brier": 0.02535314445563723,
+    "n": 247635,
+    "prevalence": 0.032951723302441095,
+    "calibration_bins": [
+      {
+        "lo": 0,
+        "hi": 0.01,
+        "n": 171111,
+        "mean_p": 0.0020740797855792656,
+        "realised": 0.003062339650869903
+      },
+      {
+        "lo": 0.01,
+        "hi": 0.04,
+        "n": 36873,
+        "mean_p": 0.02113676637136446,
+        "realised": 0.017655194858026198
+      },
+      {
+        "lo": 0.04,
+        "hi": 0.12,
+        "n": 21710,
+        "mean_p": 0.06832810489839544,
+        "realised": 0.08148318747121143
+      },
+      {
+        "lo": 0.12,
+        "hi": 0.3,
+        "n": 11687,
+        "mean_p": 0.19530512157379665,
+        "realised": 0.2477966971849063
+      },
+      {
+        "lo": 0.3,
+        "hi": 0.6,
+        "n": 6239,
+        "mean_p": 0.39780661067281836,
+        "realised": 0.3694502324090399
+      },
+      {
+        "lo": 0.6,
+        "hi": 1.01,
+        "n": 15,
+        "mean_p": 0.6077410083136591,
+        "realised": 1.0
+      }
+    ]
+  },
+  "cliper_before_after": {
+    "n": 3356,
+    "persistence_mean_km": 875.2189292717636,
+    "persistence_median_km": 711.8529657475261,
+    "adapted_mean_km": 843.4939434924302,
+    "adapted_median_km": 705.121597878474
+  },
+  "marsa_backtest": {
+    "snapshots": 582,
+    "teams": 5,
+    "marsa": {
+      "impacted_pop_capture": 0.43949834848199637,
+      "impacted_segment_capture": 0.05159525089167929
+    },
+    "marsa_no_equity": {
+      "impacted_pop_capture": 0.43710529715863883,
+      "impacted_segment_capture": 0.05164411003078126
+    },
+    "marsa_no_redundancy": {
+      "impacted_pop_capture": 0.4374575145916545,
+      "impacted_segment_capture": 0.05154639175257732
+    },
+    "marsa_no_feasibility": {
+      "impacted_pop_capture": 0.4439223525629895,
+      "impacted_segment_capture": 0.05232813797820882
+    },
+    "marsa_no_travel": {
+      "impacted_pop_capture": 0.43949834848199637,
+      "impacted_segment_capture": 0.05159525089167929
+    },
+    "prob_only": {
+      "impacted_pop_capture": 0.06587780654216603,
+      "impacted_segment_capture": 0.0823276493868178
+    },
+    "prob_x_pop": {
+      "impacted_pop_capture": 0.4396441136755777,
+      "impacted_segment_capture": 0.04998289930131431
+    },
+    "pop_only": {
+      "impacted_pop_capture": 0.3564377584000905,
+      "impacted_segment_capture": 0.022084330874089998
+    },
+    "nearest": {
+      "impacted_pop_capture": 0.040201671705141676,
+      "impacted_segment_capture": 0.05711633361020179
+    },
+    "random": {
+      "impacted_pop_capture": 0.016444368755454283,
+      "impacted_segment_capture": 0.022914936238823472
+    },
+    "marsa_worst_country_capture": {
+      "MO": 0.0,
+      "HN": 0.0,
+      "NI": 0.0,
+      "CR": 0.07843290123560845,
+      "GP": 0.12531985583194333
+    }
+  },
+  "recurvature_table_entries": 40
+}
