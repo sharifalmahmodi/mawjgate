@@ -71,6 +71,8 @@ def derive(storm, segment, month, recurvature_table=None):
     pres = float(storm.get("pres_mb") or (1010.0 - 0.9 * wind))
     wind24 = storm.get("wind_24h_ago_kt")
     wind_trend = wind - float(wind24) if wind24 is not None else 0.0
+    # assess() refuses missing motion before derive() is reached;
+    # explicit 0 (stationary / due north) is honoured as given.
     speed_kmh = float(storm.get("speed_kt") or 0.0) * 1.852
     heading = float(storm.get("heading_deg") or 0.0)
     dist = haversine_km(lat, lon, slat, slon)
@@ -88,7 +90,10 @@ def derive(storm, segment, month, recurvature_table=None):
         "speed_kmh": speed_kmh,
         "abs_lat": abs(lat),
         "month": float(month),
-        "dist2land_km": float(storm.get("dist2land_km") or dist),
+        # A true 0 (over land / at landfall) is a fact, not a
+        # missing value; only None falls back to segment distance.
+        "dist2land_km": float(storm["dist2land_km"])
+        if storm.get("dist2land_km") is not None else dist,
         "age_h": float(storm.get("age_h") or 0.0),
         "seg_dist_km": dist,
         "alignment": align,

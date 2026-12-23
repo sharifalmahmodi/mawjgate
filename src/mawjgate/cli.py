@@ -34,7 +34,14 @@ def _parse_time(s):
 def assess(payload, use_safety=True):
     model = load_model()
     storm = payload.get("storm") or {}
-    for key in ("lat", "lon", "wind_kt"):
+    # Motion is part of the fix: heading/speed drive alignment, ETA
+    # and closing speed. Defaulting a missing heading to north (or
+    # speed to stationary) fabricated those features silently —
+    # measured on 2015+ IBTrACS snapshots, omitting heading flipped
+    # 35.6% of segment gates and dangerously downgraded 15.9%
+    # (docs/missing-motion.json). Explicit 0 is a real fact (north /
+    # stationary) and is accepted; missing is refused.
+    for key in ("lat", "lon", "wind_kt", "heading_deg", "speed_kt"):
         if storm.get(key) is None:
             raise ValueError(f"storm.{key} is required — refusing to "
                              "judge segments without a fix")
