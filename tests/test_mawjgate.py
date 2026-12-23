@@ -161,6 +161,28 @@ class TestAssess(unittest.TestCase):
         with self.assertRaises(ValueError):
             assess(payload)
 
+    def test_missing_motion_refused(self):
+        # 0.2.0: heading/speed were documented required but silently
+        # defaulted to north/stationary; omitting heading flipped
+        # 35.6% of gates on 2015+ IBTrACS (docs/missing-motion.json).
+        for key in ("heading_deg", "speed_kt"):
+            payload = copy.deepcopy(self.PAYLOAD)
+            del payload["storm"][key]
+            with self.assertRaises(ValueError, msg=key):
+                assess(payload)
+
+    def test_explicit_zero_motion_accepted(self):
+        payload = copy.deepcopy(self.PAYLOAD)
+        payload["storm"]["heading_deg"] = 0
+        payload["storm"]["speed_kt"] = 0
+        result = assess(payload)
+        self.assertEqual(len(result["segments"]), 4)
+
+    def test_dist2land_zero_preserved(self):
+        storm = dict(STORM, dist2land_km=0)
+        feats, _ = derive(storm, seg("A", 14.0, 54.0), 10)
+        self.assertEqual(feats["dist2land_km"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()
