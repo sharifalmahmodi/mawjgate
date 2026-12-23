@@ -44,6 +44,21 @@ storm x segment rows; damaging impact = centre within 150 km at
 ![Real CLI output on the Chapala example](docs/screenshots/01-cli-assess.png)
 ![Measured skill and calibration](docs/screenshots/02-measured-skill.png)
 ![MARSA policy backtest](docs/screenshots/03-policy-backtest.png)
+![Missing-motion benchmark output](docs/screenshots/04-missing-motion.png)
+
+**0.2.0 — missing motion is refused, not invented.** Heading and
+speed were documented required but silently defaulted to
+north/stationary when absent. Replaying 2,824 real IBTrACS
+snapshots (2015+, 80,946 segment judgements) with the shipped
+model: omitting heading flipped **35.6%** of segment gates,
+dangerously downgraded **15.9%**, and downgraded 3,183
+OPEN_SHELTERS judgements; omitting speed flipped 7.4%. The gate
+now refuses a fix without `heading_deg`/`speed_kt` (explicit 0 —
+north/stationary — is a real fact and is accepted). Reproduce:
+`python3 scripts/missing_motion_benchmark.py --data-dir data`
+([docs/missing-motion.json](docs/missing-motion.json)). Refusal
+stops invented motion; it cannot make a wrong-but-present motion
+vector safe.
 
 ## Quick start
     pip install .
