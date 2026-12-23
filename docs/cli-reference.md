@@ -10,5 +10,7 @@ upper bound, gate (OPEN_SHELTERS / RECALL_BOATS / PREPARE / WATCH /
 STALE_ADVISORY), MARSA schedule, uncovered expected exposure,
 Arabic control sheet. `--json` emits the full audit object.
 `--no-safety` gates on raw probability (for comparison only).
-Exit behaviour: missing storm fix or empty segments raise a clear
-error; a stale advisory is a normal refused assessment, not a crash.
+Exit behaviour: missing storm fix (including heading_deg/speed_kt
+motion since 0.2.0; explicit 0 is accepted) or empty segments
+raise a clear error; a stale advisory is a normal refused
+assessment, not a crash.

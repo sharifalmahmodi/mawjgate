@@ -10,6 +10,10 @@ p_upper x cost(missed damaging impact) > cost(action).
 ## Safety rules that cannot be configured away
 - Advisory older than 12 h: STALE_ADVISORY, nothing allocated.
 - Missing storm fix (lat/lon/wind): refused with an error.
+- Missing storm motion (heading_deg/speed_kt): refused with an
+  error since 0.2.0 — defaulting to north/stationary flipped 35.6%
+  of segment gates on 2015+ IBTrACS replay
+  (docs/missing-motion.json). Explicit 0 is accepted.
 - WATCH never means safe; printed in English and Arabic on every
   sheet. The official advisory always overrides this tool.
 - Safety kappa inflates odds so cleared (WATCH) segments realise

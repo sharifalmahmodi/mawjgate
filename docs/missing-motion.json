@@ -1,0 +1,28 @@
+{
+  "snapshots": 2824,
+  "rule": "2015+ daily 00UTC, wind>=34kt, TS/SS, 0<DIST2LAND<=1500km, nearest 40 cities <=900km, shipped model + safety kappa, gate on p_upper",
+  "no_heading": {
+    "n": 80946,
+    "mean_abs_dp": 0.0645,
+    "gate_flip_rate": 0.3559,
+    "dangerous_downgrade_rate": 0.159,
+    "open_shelters_downgraded": 3183,
+    "snapshot_flip_share": 0.6795
+  },
+  "no_speed": {
+    "n": 80946,
+    "mean_abs_dp": 0.0126,
+    "gate_flip_rate": 0.0739,
+    "dangerous_downgrade_rate": 0.0697,
+    "open_shelters_downgraded": 1098,
+    "snapshot_flip_share": 0.3222
+  },
+  "no_both": {
+    "n": 80946,
+    "mean_abs_dp": 0.0571,
+    "gate_flip_rate": 0.3367,
+    "dangerous_downgrade_rate": 0.1701,
+    "open_shelters_downgraded": 3453,
+    "snapshot_flip_share": 0.6611
+  }
+}
