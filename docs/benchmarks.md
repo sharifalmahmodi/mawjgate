@@ -75,3 +75,30 @@ Worst-country MARSA capture (equity check): MO 0.0%, HN 0.0%, NI 0.0%, CR 7.8%, 
 Ablation deltas are read as printed: a component that does not
 raise capture is kept only for its declared operational reason
 (equity, feasibility honesty), never silently.
+
+## Kits apportionment (0.3.0)
+Pre-0.3.0, scarce shelter kits were split proportional to need with
+each share floored to a 50-kit pallet and the remainders dropped.
+Preregistered benchmark (scripts/kits_apportionment_benchmark.py,
+docs/kits-apportionment.json): Chapala example needs
+(8,000/6,000/25,000/30,000/8,000/40,000), equal-need sets n=2..12
+(2,000 each), and 200 seeded varied-need sets (synthetic needs,
+disclosed; supporting evidence only), supplies
+100/200/400/1,000/4,000/8,000, counting only supply < total need:
+1,250 combinations (68 realistic Chapala + equal-need).
+
+|  | Legacy flooring | Largest-remainder (0.3.0) |
+|---|---:|---:|
+| Worst stranded share of supply | 100% | 0% |
+| Median stranded share | 25.0% (11.25% realistic) | 0% |
+| Worst stranded kits | 450 | 0 |
+| All-zero cases (supply >= 100) | 174 (23 realistic) | 0 |
+| Max deviation from exact share | 49.90 kits | 44.44 kits |
+
+Chapala needs at supply 8,000: legacy stranded 150 kits (1.875%);
+at supply 100 it stranded all 100. The fix distributes exactly
+min(supply, total need), never exceeds a segment's need, and is
+unchanged when supply covers need. The high legacy median reflects
+the preregistered grid — small supplies against large needs, where
+50-kit flooring is coarse — and is printed with that context, not as
+a field estimate.

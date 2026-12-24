@@ -1,0 +1,230 @@
+{
+  "preregistration": "2026-12-24, written before measuring; GO bars G1/G2 and fix bars F1-F5 as declared there",
+  "legacy_formula": "int(supply * need / total_need // 50 * 50) per allocated segment, remainders dropped",
+  "supplies": [
+    100,
+    200,
+    400,
+    1000,
+    4000,
+    8000
+  ],
+  "counting_rule": "only 0 < supply < total_need; stranded = supply - distributed",
+  "chapala_needs": [
+    8000,
+    6000,
+    25000,
+    30000,
+    8000,
+    40000
+  ],
+  "chapala_by_supply": [
+    {
+      "supply": 100,
+      "legacy_stranded": 100,
+      "legacy_stranded_share": 1.0,
+      "fixed_stranded": 0
+    },
+    {
+      "supply": 200,
+      "legacy_stranded": 100,
+      "legacy_stranded_share": 0.5,
+      "fixed_stranded": 0
+    },
+    {
+      "supply": 400,
+      "legacy_stranded": 150,
+      "legacy_stranded_share": 0.375,
+      "fixed_stranded": 0
+    },
+    {
+      "supply": 1000,
+      "legacy_stranded": 100,
+      "legacy_stranded_share": 0.1,
+      "fixed_stranded": 0
+    },
+    {
+      "supply": 4000,
+      "legacy_stranded": 100,
+      "legacy_stranded_share": 0.025,
+      "fixed_stranded": 0
+    },
+    {
+      "supply": 8000,
+      "legacy_stranded": 150,
+      "legacy_stranded_share": 0.01875,
+      "fixed_stranded": 0
+    }
+  ],
+  "families": {
+    "chapala_example_needs": {
+      "combinations": 6,
+      "legacy": {
+        "worst_stranded_share": 1.0,
+        "median_stranded_share": 0.2375,
+        "worst_stranded_kits": 150,
+        "all_zero_cases": 1
+      },
+      "fixed": {
+        "worst_stranded_share": 0.0,
+        "median_stranded_share": 0.0,
+        "worst_stranded_kits": 0,
+        "all_zero_cases": 0
+      },
+      "fixed_max_fairness_deviation_kits": 31.62,
+      "legacy_max_fairness_deviation_kits": 47.01,
+      "fixed_over_need_cases": 0,
+      "worst_legacy_case": {
+        "needs": [
+          8000,
+          6000,
+          25000,
+          30000,
+          8000,
+          40000
+        ],
+        "supply": 100,
+        "total_need": 117000,
+        "legacy_stranded": 100,
+        "legacy_stranded_share": 1.0
+      }
+    },
+    "equal_need_n2_to_12": {
+      "combinations": 62,
+      "legacy": {
+        "worst_stranded_share": 1.0,
+        "median_stranded_share": 0.1125,
+        "worst_stranded_kits": 450,
+        "all_zero_cases": 22
+      },
+      "fixed": {
+        "worst_stranded_share": 0.0,
+        "median_stranded_share": 0.0,
+        "worst_stranded_kits": 0,
+        "all_zero_cases": 0
+      },
+      "fixed_max_fairness_deviation_kits": 44.44,
+      "legacy_max_fairness_deviation_kits": 44.44,
+      "fixed_over_need_cases": 0,
+      "worst_legacy_case": {
+        "needs": [
+          2000,
+          2000,
+          2000
+        ],
+        "supply": 100,
+        "total_need": 6000,
+        "legacy_stranded": 100,
+        "legacy_stranded_share": 1.0
+      }
+    },
+    "seeded_varied_synthetic": {
+      "combinations": 1182,
+      "legacy": {
+        "worst_stranded_share": 1.0,
+        "median_stranded_share": 0.25,
+        "worst_stranded_kits": 400,
+        "all_zero_cases": 151
+      },
+      "fixed": {
+        "worst_stranded_share": 0.0,
+        "median_stranded_share": 0.0,
+        "worst_stranded_kits": 0,
+        "all_zero_cases": 0
+      },
+      "fixed_max_fairness_deviation_kits": 39.7,
+      "legacy_max_fairness_deviation_kits": 49.9,
+      "fixed_over_need_cases": 0,
+      "worst_legacy_case": {
+        "needs": [
+          33600,
+          21300,
+          13900
+        ],
+        "supply": 100,
+        "total_need": 68800,
+        "legacy_stranded": 100,
+        "legacy_stranded_share": 1.0
+      }
+    }
+  },
+  "realistic_chapala_plus_equal": {
+    "combinations": 68,
+    "legacy": {
+      "worst_stranded_share": 1.0,
+      "median_stranded_share": 0.1125,
+      "worst_stranded_kits": 450,
+      "all_zero_cases": 23
+    },
+    "fixed": {
+      "worst_stranded_share": 0.0,
+      "median_stranded_share": 0.0,
+      "worst_stranded_kits": 0,
+      "all_zero_cases": 0
+    },
+    "fixed_max_fairness_deviation_kits": 44.44,
+    "legacy_max_fairness_deviation_kits": 47.01,
+    "fixed_over_need_cases": 0,
+    "worst_legacy_case": {
+      "needs": [
+        8000,
+        6000,
+        25000,
+        30000,
+        8000,
+        40000
+      ],
+      "supply": 100,
+      "total_need": 117000,
+      "legacy_stranded": 100,
+      "legacy_stranded_share": 1.0
+    }
+  },
+  "overall": {
+    "combinations": 1250,
+    "legacy": {
+      "worst_stranded_share": 1.0,
+      "median_stranded_share": 0.25,
+      "worst_stranded_kits": 450,
+      "all_zero_cases": 174
+    },
+    "fixed": {
+      "worst_stranded_share": 0.0,
+      "median_stranded_share": 0.0,
+      "worst_stranded_kits": 0,
+      "all_zero_cases": 0
+    },
+    "fixed_max_fairness_deviation_kits": 44.44,
+    "legacy_max_fairness_deviation_kits": 49.9,
+    "fixed_over_need_cases": 0,
+    "worst_legacy_case": {
+      "needs": [
+        8000,
+        6000,
+        25000,
+        30000,
+        8000,
+        40000
+      ],
+      "supply": 100,
+      "total_need": 117000,
+      "legacy_stranded": 100,
+      "legacy_stranded_share": 1.0
+    }
+  },
+  "go_bars": {
+    "G1_legacy_strands_ge_10pct_in_realistic_scenario": {
+      "tripped": true,
+      "worst_realistic_stranded_share": 1.0
+    },
+    "G2_legacy_all_zero_with_supply_ge_100_in_realistic_scenario": {
+      "tripped": true,
+      "realistic_all_zero_cases": 23
+    }
+  },
+  "fix_bars": {
+    "F1_zero_stranded_when_supply_le_total_need": true,
+    "F2_never_over_need_or_supply": true,
+    "F3_max_fairness_deviation_le_50_kits": true
+  }
+}
