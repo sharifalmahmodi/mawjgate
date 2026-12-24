@@ -45,6 +45,25 @@ storm x segment rows; damaging impact = centre within 150 km at
 ![Measured skill and calibration](docs/screenshots/02-measured-skill.png)
 ![MARSA policy backtest](docs/screenshots/03-policy-backtest.png)
 ![Missing-motion benchmark output](docs/screenshots/04-missing-motion.png)
+![Kits-apportionment benchmark output](docs/screenshots/05-kits-apportionment.png)
+
+**0.3.0 — shelter kits are not stranded by pallet flooring.** When
+total need exceeded supply, each allocated segment's proportional
+share was floored to a 50-kit pallet and the remainders dropped.
+Over 1,250 preregistered scenario/supply combinations (Chapala
+example needs, equal-need sets n=2..12, 200 seeded varied-need sets
+disclosed as synthetic; supplies 100–8,000 below total need) that
+stranded a median **25.0%** of supply (11.25% median on the 68
+realistic Chapala + equal-need combinations), worst 100%, including
+174 all-zero cases where every segment got 0 kits despite supply
+>= 100; on the Chapala needs at supply 8,000 it stranded 150 kits
+(1.875%). MARSA now apportions scarce kits by largest remainder,
+keeping 50-kit pallets: exactly min(supply, total need) distributed
+— 0 stranded in all 1,250 combinations — never over need, max
+deviation from the exact proportional share 44.44 kits, unchanged
+when supply covers need. Reproduce:
+`python3 scripts/kits_apportionment_benchmark.py`
+([docs/kits-apportionment.json](docs/kits-apportionment.json)).
 
 **0.2.0 — missing motion is refused, not invented.** Heading and
 speed were documented required but silently defaulted to
