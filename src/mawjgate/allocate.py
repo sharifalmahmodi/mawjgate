@@ -69,6 +69,50 @@ def _kits_needed(seg):
     return int(math.ceil(min(cap, pop * 0.15) / 50.0) * 50)
 
 
+def _apportion_kits(schedule, supply, total_need):
+    """Largest-remainder apportionment of scarce shelter kits.
+
+    Exact proportional shares are floored to 50-kit pallets, then the
+    remaining full pallets go to the largest fractional remainders
+    (tie: larger need, then larger segment value), capped at need,
+    and a final partial pallet (< 50, when supply is not a multiple
+    of 50) goes to the highest-remainder segment with room. The
+    distributed total is exactly min(supply, total_need): pre-0.3.0
+    the floored remainders were dropped, stranding kits — sometimes
+    all of them — while need was uncovered (see
+    docs/kits-apportionment.json). One segment may receive a
+    non-multiple-of-50 count when supply itself is not a multiple
+    of 50; stranding those kits is the defect being fixed.
+    """
+    if total_need <= supply:
+        for s in schedule:
+            s["kits"] = s["kits_needed"]
+        return
+    shares = [supply * s["kits_needed"] / total_need for s in schedule]
+    alloc = [int(share // 50 * 50) for share in shares]
+    remaining = int(supply) - sum(alloc)
+    # remaining == sum of fractional remainders, so fewer than one
+    # extra pallet per segment is ever distributed here.
+    while remaining > 0:
+        cands = [i for i, s in enumerate(schedule)
+                 if alloc[i] < s["kits_needed"]]
+        if not cands:
+            break
+        # Largest remaining deficit (exact share minus allocated):
+        # full pallets first, then the final partial pallet. The
+        # give is capped at the segment's need, so the total still
+        # reaches min(supply, total_need) even at a cap.
+        best = max(cands, key=lambda i: (shares[i] - alloc[i],
+                                         schedule[i]["kits_needed"],
+                                         schedule[i]["value"]))
+        step = min(remaining, 50,
+                   schedule[best]["kits_needed"] - alloc[best])
+        alloc[best] += step
+        remaining -= step
+    for s, kits in zip(schedule, alloc):
+        s["kits"] = kits
+
+
 def marsa_allocate(segments, teams=6, shelter_kits=4000,
                    action_hours=12.0, stale=False,
                    use_equity=True, use_redundancy=True,
@@ -76,6 +120,10 @@ def marsa_allocate(segments, teams=6, shelter_kits=4000,
     """segments: dicts with p_gate, population, boats, vulnerability,
     travel_hours, eta_adj_h, district, lat, lon. Returns
     (schedule, allocated_segments, summary)."""
+    if teams < 0 or shelter_kits < 0:
+        raise ValueError("teams and shelter_kits must be non-negative")
+    teams = int(teams)
+    shelter_kits = int(shelter_kits)
     segs = []
     for s in segments:
         s = dict(s)
@@ -147,13 +195,11 @@ def marsa_allocate(segments, teams=6, shelter_kits=4000,
     # Kits are distributed proportional to need among allocated
     # segments (capped at need), never first-come-all: a single
     # large segment must not starve the rest of shelter kits.
+    # Largest-remainder apportionment keeps 50-kit pallets without
+    # stranding the remainders (0.3.0; see _apportion_kits).
     total_need = sum(s["kits_needed"] for s in schedule)
+    _apportion_kits(schedule, shelter_kits, total_need)
     for s in schedule:
-        if total_need <= shelter_kits:
-            s["kits"] = s["kits_needed"]
-        elif total_need > 0:
-            s["kits"] = int(shelter_kits * s["kits_needed"] / total_need
-                            // 50 * 50)
         s["marginal_value"] = s["value"]
     kits_left = int(shelter_kits) - sum(s["kits"] for s in schedule)
     uncovered = [s for s in eligible if not s["allocated"]]
