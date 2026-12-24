@@ -119,6 +119,71 @@ class TestMarsa(unittest.TestCase):
             self._segs(), teams=4, shelter_kits=300)
         self.assertLessEqual(summary["kits_used"], 300)
 
+    def _need_segs(self, needs):
+        # shelter_capacity = need with population large enough that
+        # kits_needed == need exactly (verified in the assertions).
+        rows = []
+        for i, need in enumerate(needs):
+            rows.append({**seg("S%d" % i, 12.0 + 0.7 * i,
+                               45.0 + 1.3 * i, pop=need * 10,
+                               district="D%d" % i,
+                               shelter_capacity=need),
+                         "p_gate": 0.9 - 0.01 * i, "eta_adj_h": 48.0})
+        return rows
+
+    def test_kits_remainder_not_stranded(self):
+        # 0.3.0: pre-fix flooring gave 100+100+100 of 400 kits and
+        # stranded 100 (25%); largest-remainder distributes all 400.
+        schedule, _, summary = marsa_allocate(
+            self._need_segs([1000, 1000, 1000]), teams=3,
+            shelter_kits=400)
+        self.assertEqual([s["kits_needed"] for s in schedule],
+                         [1000, 1000, 1000])
+        self.assertEqual(sorted(s["kits"] for s in schedule),
+                         [100, 150, 150])
+        self.assertEqual(summary["kits_used"], 400)
+
+    def test_kits_all_zero_share_now_distributes(self):
+        # 0.3.0: exact shares of 16.67 floored to 0 for every segment
+        # pre-fix, stranding all 100 kits; now two 50-kit pallets go
+        # out and nothing is stranded.
+        schedule, _, summary = marsa_allocate(
+            self._need_segs([8000] * 6), teams=6, shelter_kits=100)
+        self.assertEqual(sorted(s["kits"] for s in schedule),
+                         [0, 0, 0, 0, 50, 50])
+        self.assertEqual(summary["kits_used"], 100)
+
+    def test_kits_cap_supply_and_fairness_invariants(self):
+        needs = [500, 1500, 40000]
+        for supply in (1, 49, 51, 130, 999, 4000):
+            schedule, _, summary = marsa_allocate(
+                self._need_segs(needs), teams=3, shelter_kits=supply)
+            by_name = {s["name"]: s for s in schedule}
+            kits = [by_name["S%d" % i]["kits"] for i in range(3)]
+            self.assertEqual(sum(kits), min(supply, sum(needs)),
+                             msg="supply=%d" % supply)
+            self.assertEqual(summary["kits_used"], sum(kits))
+            for k, need in zip(kits, needs):
+                self.assertTrue(0 <= k <= need)
+                exact = supply * need / sum(needs)
+                self.assertLessEqual(abs(k - exact), 50)
+
+    def test_kits_supply_covers_need_unchanged(self):
+        for supply in (2000, 100000):
+            schedule, _, summary = marsa_allocate(
+                self._need_segs([500, 1500]), teams=2,
+                shelter_kits=supply)
+            by_name = {s["name"]: s for s in schedule}
+            self.assertEqual(by_name["S0"]["kits"], 500)
+            self.assertEqual(by_name["S1"]["kits"], 1500)
+            self.assertEqual(summary["kits_used"], 2000)
+
+    def test_negative_teams_or_kits_refused(self):
+        with self.assertRaises(ValueError):
+            marsa_allocate(self._segs(), teams=-1, shelter_kits=100)
+        with self.assertRaises(ValueError):
+            marsa_allocate(self._segs(), teams=1, shelter_kits=-5)
+
 
 class TestAssess(unittest.TestCase):
     PAYLOAD = {
