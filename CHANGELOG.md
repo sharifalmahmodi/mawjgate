@@ -1,4 +1,26 @@
 # Changelog
+## 0.4.0 — 2026-12-25
+Model artifact contract: `model.json` is validated whole on load
+(and when a caller passes a dict in) and refused by field name
+(`ModelContractError`; CLI exits 3, no sheet). Pre-registered
+benchmark, 26 one-field mutations on the real highest-risk Chapala
+example segment (Al Mukalla, clean p 0.4400, p_upper 0.5790,
+OPEN_SHELTERS); legacy measured live with the unmodified 0.3.0 code
+before the fix, then reproduced labelled in-script: 0.3.0 silently
+scored 23/26 (3 unnamed crashes), 6 harmful (swapped stump
+left/right -> p_upper 0.0001 WATCH; init -20 -> ~0 WATCH; negative
+lr -> 0.0016 WATCH; missing safety_kappa silently defaulted to 1.0,
+removing the safety inflation, p_upper 0.5790 -> 0.4400). 0.4.0
+refuses 26/26 — schema 23 (features exact, lr>0, stumps in-range
+finite, Platt a>0, safety_kappa>=1 required, recurvature table
+BASIN|band keys with finite values, horizon_h/impact_km/impact_kt
+positive finite, label/trained_on provenance) + embedded sha256 3,
+neither claimed to do the other's job. Sheet carries model
+fingerprint e7a1384f69cc3bb4 + as_of validity line. Model values
+unchanged (label/trained_on/sha256 fields added); clean
+p/p_upper/gate identical; headline metrics declared unchanged, not
+re-run (scripts/artifact_integrity_benchmark.py,
+docs/artifact-integrity.json). 28 tests.
 ## 0.3.0 — 2026-12-24
 Shelter kits are no longer stranded by pallet flooring. When total
 need exceeded supply, each allocated segment's proportional share was

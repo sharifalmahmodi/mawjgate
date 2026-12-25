@@ -47,6 +47,36 @@ storm x segment rows; damaging impact = centre within 150 km at
 ![Missing-motion benchmark output](docs/screenshots/04-missing-motion.png)
 ![Kits-apportionment benchmark output](docs/screenshots/05-kits-apportionment.png)
 
+**0.4.0 — the model artifact is validated whole, or refused by
+name.** The shipped `model.json` was loaded unvalidated: the features
+list was never compared with the code, a missing `safety_kappa`
+silently defaulted to 1.0 — removing the safety inflation without a
+word — and the recurvature table and impact definition
+(`horizon_h`/`impact_km`/`impact_kt`) were never checked.
+Pre-registered, then measured with 26 one-field mutations of the
+shipped artifact on the real highest-risk Chapala example segment
+(Al Mukalla, Hadramaut; clean p=0.4400, p_upper=0.5790,
+OPEN_SHELTERS); the legacy column was measured live with the
+unmodified 0.3.0 code before the fix and is reproduced labelled
+in-script: 0.3.0 silently scored **23/26** (3 unnamed crashes),
+**6 harmful** — swapped stump left/right read the OPEN_SHELTERS
+segment as WATCH (p_upper 0.0001), as did init=-20 (~0) and negative
+lr (0.0016); missing `safety_kappa` dropped p_upper 0.5790 -> 0.4400
+with no warning. 0.4.0 refuses **26/26 by field name**
+(`ModelContractError`, CLI exit 3, no sheet): schema catches 23, the
+embedded sha256 catches the 3 schema-valid-but-wrong values —
+neither is claimed to do the other's job. The sheet now carries the
+model fingerprint (`e7a1384f69cc3bb4`) and its as_of validity line,
+so a stale sheet is distinguishable. Clean p/p_upper/gate are
+identical; model values unchanged (label/trained_on/sha256 fields
+added), headline AUC/backtest declared unchanged, not re-run.
+Reproduce: `python3 scripts/artifact_integrity_benchmark.py`
+([docs/artifact-integrity.json](docs/artifact-integrity.json)).
+Screenshot below is a PIL rendering of the real benchmark output,
+labelled as such in the image.
+
+![Artifact-integrity benchmark: legacy vs 0.4.0 (PIL rendering of real benchmark output)](docs/screenshots/06-artifact-integrity.png)
+
 **0.3.0 — shelter kits are not stranded by pallet flooring.** When
 total need exceeded supply, each allocated segment's proportional
 share was floored to a 50-kit pallet and the remainders dropped.
