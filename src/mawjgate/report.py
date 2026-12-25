@@ -8,6 +8,9 @@ def render(result):
     lines = []
     lines.append("MawjGate — last-mile cyclone decision gate & MARSA allocation")
     lines.append("=" * 64)
+    lines.append(f"Model fingerprint: {result.get('model_fingerprint', '?')}   "
+                 f"sheet valid for assessment time {result['as_of']} "
+                 f"(re-assess on the next advisory; do not reuse stale sheets)")
     lines.append(f"Storm {storm.get('name', '?')}  as of {result['as_of']}  "
                  f"advisory age {result['advisory_age_h']:.1f} h"
                  f"{'  STALE' if s['stale'] else ''}")

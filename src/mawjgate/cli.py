@@ -21,7 +21,8 @@ import sys
 
 from .allocate import marsa_allocate
 from .features import derive
-from .model import load_model, predict_proba, safety_upper
+from .model import (ModelContractError, load_model,
+                    model_fingerprint, predict_proba, safety_upper)
 from .report import render
 
 STALE_HOURS = 12.0
@@ -81,6 +82,7 @@ def assess(payload, use_safety=True):
         shelter_kits=payload.get("shelter_kits", 4000),
         action_hours=payload.get("action_hours", 12.0), stale=stale)
     return {"as_of": as_of.isoformat(), "advisory_age_h": age_h,
+            "model_fingerprint": model_fingerprint(model),
             "storm": storm, "segments": allocated,
             "schedule": schedule, "summary": summary}
 
@@ -97,7 +99,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     with open(args.input, encoding="utf-8") as fh:
         payload = json.load(fh)
-    result = assess(payload, use_safety=not args.no_safety)
+    try:
+        result = assess(payload, use_safety=not args.no_safety)
+    except ModelContractError as exc:
+        # Named refusal (0.4.0): a malformed/corrupt model artifact
+        # must never score segments — no sheet at all.
+        print(f"mawjgate: invalid model artifact: {exc}", file=sys.stderr)
+        return 3
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
