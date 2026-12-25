@@ -10,7 +10,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from mawjgate.allocate import gate_for, marsa_allocate  # noqa: E402
 from mawjgate.cli import assess  # noqa: E402
 from mawjgate.features import derive, haversine_km  # noqa: E402
-from mawjgate.model import load_model, predict_proba, safety_upper  # noqa: E402
+from mawjgate.model import (ModelContractError, load_model,  # noqa: E402
+                            model_fingerprint, predict_proba,
+                            safety_upper, validate_model)
 from mawjgate.report import render  # noqa: E402
 
 STORM = {"name": "TEST", "lat": 14.0, "lon": 58.0, "wind_kt": 110,
@@ -247,6 +249,66 @@ class TestAssess(unittest.TestCase):
         storm = dict(STORM, dist2land_km=0)
         feats, _ = derive(storm, seg("A", 14.0, 54.0), 10)
         self.assertEqual(feats["dist2land_km"], 0.0)
+
+
+class TestArtifactContract(unittest.TestCase):
+    # 0.4.0: the artifact is validated whole or refused by field name
+    # (docs/artifact-integrity.json: 26 mutations, legacy scored 23/26).
+    def test_missing_kappa_refused_by_name(self):
+        m = copy.deepcopy(load_model())
+        m.pop("safety_kappa")
+        with self.assertRaises(ModelContractError) as ctx:
+            validate_model(m)
+        self.assertIn("safety_kappa", str(ctx.exception))
+        feats, _ = derive(STORM, seg("A", 14.0, 54.0), 10)
+        with self.assertRaises(ModelContractError):
+            predict_proba(feats, m)  # caller-passed dicts are checked too
+
+    def test_schema_refusals_by_field_name(self):
+        cases = [
+            ("features", lambda m: m.update(
+                features=list(reversed(m["features"])))),
+            ("recurvature_deg_day", lambda m: m["recurvature_deg_day"].update(
+                {"NI-N10": m["recurvature_deg_day"].pop("NI|N10")})),
+            ("horizon_h", lambda m: m.update(horizon_h=0)),
+            ("impact_km", lambda m: m.update(impact_km=-150.0)),
+            ("label", lambda m: m.pop("label")),
+            ("trained_on", lambda m: m.update(trained_on="")),
+            ("unknown", lambda m: m.update(surprise=1)),
+        ]
+        for field, mutate in cases:
+            m = copy.deepcopy(load_model())
+            mutate(m)
+            with self.assertRaises(ModelContractError, msg=field) as ctx:
+                validate_model(m, check_checksum=False)
+            self.assertIn(field, str(ctx.exception), msg=field)
+
+    def test_swapped_stumps_caught_by_checksum(self):
+        m = copy.deepcopy(load_model())
+        for st in m["stumps"]:
+            st["left"], st["right"] = st["right"], st["left"]
+        validate_model(m, check_checksum=False)  # schema-valid...
+        with self.assertRaises(ModelContractError) as ctx:
+            validate_model(m)  # ...but not the shipped model
+        self.assertIn("sha256", str(ctx.exception))
+
+    def test_clean_artifact_valid_and_sheet_fingerprinted(self):
+        m = load_model()
+        self.assertIs(validate_model(m), m)
+        result = assess(copy.deepcopy(TestAssess.PAYLOAD))
+        self.assertEqual(result["model_fingerprint"], model_fingerprint(m))
+        sheet = render(result)
+        self.assertIn(model_fingerprint(m), sheet)
+        self.assertIn("2015-10-31", sheet)
+
+    def test_cli_exits_3_on_invalid_artifact(self):
+        from unittest import mock
+        import mawjgate.cli as cli
+        with mock.patch.object(
+                cli, "assess",
+                side_effect=ModelContractError("safety_kappa: missing")):
+            with mock.patch("builtins.open", mock.mock_open(read_data="{}")):
+                self.assertEqual(cli.main(["assess", "x.json"]), 3)
 
 
 if __name__ == "__main__":
