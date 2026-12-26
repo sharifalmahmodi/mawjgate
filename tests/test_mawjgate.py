@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from mawjgate.allocate import gate_for, marsa_allocate  # noqa: E402
 from mawjgate.cli import assess  # noqa: E402
+from mawjgate.contracts import InputContractError  # noqa: E402
 from mawjgate.features import derive, haversine_km  # noqa: E402
 from mawjgate.model import (ModelContractError, load_model,  # noqa: E402
                             model_fingerprint, predict_proba,
@@ -309,6 +310,62 @@ class TestArtifactContract(unittest.TestCase):
                 side_effect=ModelContractError("safety_kappa: missing")):
             with mock.patch("builtins.open", mock.mock_open(read_data="{}")):
                 self.assertEqual(cli.main(["assess", "x.json"]), 3)
+
+class TestInputContract(unittest.TestCase):
+    # 0.5.0: payload validated whole or refused by field name
+    # (docs/input-contract.json: 38 corruptions, legacy scored 30/38,
+    # 15 harmful, 7 unnamed crashes).
+    def test_corrupt_fields_refused_by_name(self):
+        cases = [
+            ("storm.lat", lambda p: p["storm"].update(lat=999)),
+            ("storm.wind_kt", lambda p: p["storm"].update(wind_kt=-50)),
+            ("storm.heading_deg", lambda p: p["storm"].update(heading_deg=360)),
+            ("segments[0].population",
+             lambda p: p["segments"][0].update(population=-1)),
+            ("segments[0].shelter_capacity",
+             lambda p: p["segments"][0].update(shelter_capacity=-5)),
+            ("teams", lambda p: p.update(teams=2.9)),
+            ("teams", lambda p: p.update(teams=True)),
+            ("action_hours", lambda p: p.update(action_hours=0)),
+            ("advisory_time",
+             lambda p: p.update(advisory_time="2015-11-30T09:00:00Z")),
+            ("as_of", lambda p: p.update(as_of="2015-10-31T12:00:00")),
+            ("duplicate", lambda p: p["segments"].append(
+                copy.deepcopy(p["segments"][0]))),
+        ]
+        for field, mutate in cases:
+            payload = copy.deepcopy(TestAssess.PAYLOAD)
+            mutate(payload)
+            with self.assertRaises(InputContractError, msg=field) as ctx:
+                assess(payload)
+            self.assertIn(field, str(ctx.exception), msg=field)
+
+    def test_nan_never_gates_watch(self):
+        with self.assertRaises(InputContractError):
+            gate_for(float("nan"))
+        rows = [dict(seg("A", 14.0, 54.0), p_gate=float("nan"),
+                     eta_adj_h=48.0)]
+        with self.assertRaises(InputContractError) as ctx:
+            marsa_allocate(rows, teams=1, shelter_kits=100)
+        self.assertIn("p_gate", str(ctx.exception))
+
+    def test_valid_edges_still_accepted(self):
+        payload = copy.deepcopy(TestAssess.PAYLOAD)
+        payload["storm"].update(heading_deg=0, speed_kt=0, wind_kt=0)
+        payload["segments"][0].update(population=0, vulnerability=1)
+        payload["advisory_time"] = payload["as_of"]  # age 0, not future
+        result = assess(payload)
+        self.assertEqual(result["advisory_age_h"], 0.0)
+        self.assertEqual(len(result["segments"]), 4)
+
+    def test_cli_exits_2_on_invalid_input(self):
+        from unittest import mock
+        import mawjgate.cli as cli
+        bad = json.dumps({"storm": {"lat": 999}, "segments": []})
+        with mock.patch("builtins.open", mock.mock_open(read_data=bad)):
+            self.assertEqual(cli.main(["assess", "x.json"]), 2)
+        with mock.patch("builtins.open", mock.mock_open(read_data="{no")):
+            self.assertEqual(cli.main(["assess", "x.json"]), 2)
 
 
 if __name__ == "__main__":
