@@ -20,6 +20,7 @@ import json
 import sys
 
 from .allocate import marsa_allocate
+from .contracts import InputContractError, validate_payload
 from .features import derive
 from .model import (ModelContractError, load_model,
                     model_fingerprint, predict_proba, safety_upper)
@@ -28,13 +29,14 @@ from .report import render
 STALE_HOURS = 12.0
 
 
-def _parse_time(s):
-    return datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
-
 
 def assess(payload, use_safety=True):
+    # 0.5.0 input contract: validate whole payload before scoring;
+    # one corrupt field refuses by name instead of silently flipping
+    # gates/allocation (docs/input-contract.json).
+    as_of_in, advisory_in = validate_payload(payload)
     model = load_model()
-    storm = payload.get("storm") or {}
+    storm = payload["storm"]
     # Motion is part of the fix: heading/speed drive alignment, ETA
     # and closing speed. Defaulting a missing heading to north (or
     # speed to stationary) fabricated those features silently —
@@ -46,14 +48,14 @@ def assess(payload, use_safety=True):
         if storm.get(key) is None:
             raise ValueError(f"storm.{key} is required — refusing to "
                              "judge segments without a fix")
-    segments_in = payload.get("segments") or []
-    if not segments_in:
-        raise ValueError("no segments in input")
-    as_of = _parse_time(payload["as_of"]) if payload.get("as_of") \
-        else datetime.datetime.now(datetime.timezone.utc)
-    advisory = _parse_time(payload["advisory_time"]) \
-        if payload.get("advisory_time") else as_of
-    age_h = max(0.0, (as_of - advisory).total_seconds() / 3600.0)
+    segments_in = payload["segments"]
+    as_of = as_of_in or datetime.datetime.now(datetime.timezone.utc)
+    advisory = advisory_in or as_of
+    if advisory > as_of:
+        raise InputContractError(
+            "advisory_time: advisory is dated after as_of; a future "
+            "advisory must never read as age 0 / fresh")
+    age_h = (as_of - advisory).total_seconds() / 3600.0
     stale = age_h > STALE_HOURS
 
     judged = []
@@ -97,10 +99,17 @@ def main(argv=None):
     a.add_argument("--no-safety", action="store_true",
                    help="gate on raw probability instead of the safety upper bound")
     args = parser.parse_args(argv)
-    with open(args.input, encoding="utf-8") as fh:
-        payload = json.load(fh)
+    try:
+        with open(args.input, encoding="utf-8") as fh:
+            payload = json.load(fh)
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"mawjgate: cannot read input JSON: {exc}", file=sys.stderr)
+        return 2
     try:
         result = assess(payload, use_safety=not args.no_safety)
+    except InputContractError as exc:
+        print(f"mawjgate: {exc}", file=sys.stderr)
+        return 2
     except ModelContractError as exc:
         # Named refusal (0.4.0): a malformed/corrupt model artifact
         # must never score segments — no sheet at all.

@@ -20,6 +20,7 @@ advisory always overrides this tool.
 """
 import math
 
+from .contracts import InputContractError, validate_allocation
 from .features import haversine_km
 
 # Cost-ratio thresholds on the safety-inflated probability.
@@ -39,6 +40,12 @@ GATE_AR = {
 
 
 def gate_for(p_upper, stale=False):
+    if (isinstance(p_upper, bool)
+            or not isinstance(p_upper, (int, float))
+            or not math.isfinite(p_upper) or not 0.0 <= p_upper <= 1.0):
+        # NaN used to fall through every threshold to WATCH silently.
+        raise InputContractError(
+            f"p_gate: need a probability in [0, 1], got {p_upper!r}")
     if stale:
         return "STALE_ADVISORY"
     for name in ("OPEN_SHELTERS", "RECALL_BOATS", "PREPARE"):
@@ -120,10 +127,7 @@ def marsa_allocate(segments, teams=6, shelter_kits=4000,
     """segments: dicts with p_gate, population, boats, vulnerability,
     travel_hours, eta_adj_h, district, lat, lon. Returns
     (schedule, allocated_segments, summary)."""
-    if teams < 0 or shelter_kits < 0:
-        raise ValueError("teams and shelter_kits must be non-negative")
-    teams = int(teams)
-    shelter_kits = int(shelter_kits)
+    validate_allocation(segments, teams, shelter_kits, action_hours)
     segs = []
     for s in segments:
         s = dict(s)
