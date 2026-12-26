@@ -1,0 +1,283 @@
+{
+  "benchmark": "input-contract 0.5.0",
+  "payload": "examples/chapala-2015-10-31.json",
+  "clean": {
+    "Hadibu (Socotra)": [
+      "OPEN_SHELTERS",
+      0.5428,
+      true,
+      900
+    ],
+    "Al Ghaydah": [
+      "RECALL_BOATS",
+      0.2503,
+      true,
+      700
+    ],
+    "Al Mukalla": [
+      "OPEN_SHELTERS",
+      0.579,
+      true,
+      2900
+    ],
+    "Salalah": [
+      "RECALL_BOATS",
+      0.1326,
+      true,
+      3500
+    ],
+    "Sur": [
+      "WATCH",
+      0.0174,
+      false,
+      0
+    ],
+    "Aden": [
+      "PREPARE",
+      0.4537,
+      false,
+      0
+    ]
+  },
+  "legacy_measured_live": "unmodified 0.4.0, 2026-12-26, before the fix; reproduced as labelled constants",
+  "legacy_scored": 30,
+  "legacy_crashes": 7,
+  "legacy_harmful": 15,
+  "cases": 38,
+  "fixed_refused_by_name": 38,
+  "rows": [
+    {
+      "case": "storm.lat=999",
+      "legacy_0_4_0": "scored: every segment WATCH, Al Mukalla 0.5790->0.0033, 0 kits",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: storm.lat: 999.0 outside [-90, 90]"
+    },
+    {
+      "case": "storm.lat=-999",
+      "legacy_0_4_0": "scored: every segment WATCH, 0 kits",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: storm.lat: -999.0 outside [-90, 90]"
+    },
+    {
+      "case": "storm.lon=9999",
+      "legacy_0_4_0": "scored: every segment WATCH, 0 kits",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: storm.lon: 9999.0 outside [-180, 180]"
+    },
+    {
+      "case": "storm.wind_kt=-50",
+      "legacy_0_4_0": "scored: Al Mukalla OPEN_SHELTERS->PREPARE 0.0882",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: storm.wind_kt: -50.0 outside [0, 250]"
+    },
+    {
+      "case": "storm.wind_kt=NaN",
+      "legacy_0_4_0": "scored as extreme wind (Al Mukalla p_upper 0.6946)",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.wind_kt: need a finite number, got nan"
+    },
+    {
+      "case": "storm.wind_kt=inf",
+      "legacy_0_4_0": "scored as extreme wind (Al Mukalla p_upper 0.6946)",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.wind_kt: need a finite number, got inf"
+    },
+    {
+      "case": "storm.wind_kt=True",
+      "legacy_0_4_0": "scored as 1 kt: Al Mukalla ->PREPARE, Salalah ->WATCH",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: storm.wind_kt: need a number, got bool"
+    },
+    {
+      "case": "storm.wind_kt='110'",
+      "legacy_0_4_0": "scored, identical (string coerced)",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.wind_kt: need a number, got str"
+    },
+    {
+      "case": "storm.heading_deg=9999",
+      "legacy_0_4_0": "scored: Hadibu OPEN_SHELTERS->RECALL_BOATS",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: storm.heading_deg: 9999.0 outside [0, 360]"
+    },
+    {
+      "case": "storm.heading_deg=-90",
+      "legacy_0_4_0": "scored as 270 deg by trig accident",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.heading_deg: -90.0 outside [0, 360]"
+    },
+    {
+      "case": "storm.speed_kt=-9",
+      "legacy_0_4_0": "scored: Al Mukalla ->PREPARE and lost its team",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: storm.speed_kt: -9.0 outside [0, 100]"
+    },
+    {
+      "case": "storm.pres_mb=0",
+      "legacy_0_4_0": "scored: 0 silently replaced by wind formula",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.pres_mb: 0.0 outside [800, 1100]"
+    },
+    {
+      "case": "storm.pres_mb=-950",
+      "legacy_0_4_0": "scored with impossible pressure",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.pres_mb: -950.0 outside [800, 1100]"
+    },
+    {
+      "case": "storm.wind_24h_ago_kt=-85",
+      "legacy_0_4_0": "scored, gates unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.wind_24h_ago_kt: -85.0 outside [0, 250]"
+    },
+    {
+      "case": "storm.dist2land_km=-650",
+      "legacy_0_4_0": "scored, gates unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.dist2land_km: -650.0 outside [0, 20000]"
+    },
+    {
+      "case": "storm.age_h=-96",
+      "legacy_0_4_0": "scored, gates unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm.age_h: -96.0 outside [0, 8784]"
+    },
+    {
+      "case": "segments[2].lat=999",
+      "legacy_0_4_0": "scored: Al Mukalla OPEN_SHELTERS->WATCH, lost team",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: segments[2].lat: 999.0 outside [-90, 90]"
+    },
+    {
+      "case": "segments[2].population=-300000",
+      "legacy_0_4_0": "scored: Al Mukalla kept gate, silently lost its team",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: segments[2].population: -300000.0 outside [0, 10000000000.0]"
+    },
+    {
+      "case": "segments[2].population=NaN",
+      "legacy_0_4_0": "scored with NaN exposure in value",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: segments[2].population: need a finite number, got nan"
+    },
+    {
+      "case": "segments[2].vulnerability=5",
+      "legacy_0_4_0": "scored, allocation unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: segments[2].vulnerability: 5.0 outside [0, 1]"
+    },
+    {
+      "case": "segments[2].vulnerability=-1",
+      "legacy_0_4_0": "scored: Al Mukalla silently lost its team",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: segments[2].vulnerability: -1.0 outside [0, 1]"
+    },
+    {
+      "case": "segments[2].travel_hours=-6",
+      "legacy_0_4_0": "scored, allocation unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: segments[2].travel_hours: -6.0 outside [0, 720]"
+    },
+    {
+      "case": "segments[2].boats=-1500",
+      "legacy_0_4_0": "scored, allocation unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: segments[2].boats: -1500.0 outside [0, 100000000.0]"
+    },
+    {
+      "case": "segments[2].shelter_capacity=-25000",
+      "legacy_0_4_0": "scored: Al Mukalla -10,550 kits, Salalah 12,650 kits",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: segments[2].shelter_capacity: -25000.0 outside [0, 10000000000.0]"
+    },
+    {
+      "case": "segments[2].name missing",
+      "legacy_0_4_0": "crash: KeyError 'name'",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: segments[2].name: required"
+    },
+    {
+      "case": "segments[2].lat missing",
+      "legacy_0_4_0": "crash: KeyError 'lat'",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: segments[2].lat: required"
+    },
+    {
+      "case": "teams=2.9",
+      "legacy_0_4_0": "scored: truncated to 2 teams, Al Ghaydah/Salalah unallocated",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: teams: need a non-negative integer, got 2.9 (no silent truncation of 2.9 or True)"
+    },
+    {
+      "case": "teams=True",
+      "legacy_0_4_0": "scored as 1 team",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: teams: need a non-negative integer, got True (no silent truncation of 2.9 or True)"
+    },
+    {
+      "case": "teams='4'",
+      "legacy_0_4_0": "crash: TypeError str<int",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: teams: need a non-negative integer, got '4' (no silent truncation of 2.9 or True)"
+    },
+    {
+      "case": "shelter_kits=-8000",
+      "legacy_0_4_0": "refused: ValueError non-negative (only refusal)",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: shelter_kits: need a non-negative integer, got -8000"
+    },
+    {
+      "case": "action_hours=-12",
+      "legacy_0_4_0": "scored, allocation unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: action_hours: -12.0 outside [0, 720]"
+    },
+    {
+      "case": "action_hours=0",
+      "legacy_0_4_0": "scored, allocation unchanged",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: action_hours: need action_hours > 0"
+    },
+    {
+      "case": "advisory_time 30d in future",
+      "legacy_0_4_0": "scored: advisory age clamped to 0, treated fresh",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: advisory_time: advisory is dated after as_of (2015-11-30T09:00:00Z > 2015-10-31T12:00:00Z); a future advisory must never read as age 0 / fresh"
+    },
+    {
+      "case": "as_of naive, advisory aware",
+      "legacy_0_4_0": "crash: TypeError naive/aware subtraction",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: as_of: timestamp needs an explicit offset (e.g. Z); naive local time is refused, not guessed as UTC"
+    },
+    {
+      "case": "advisory_time='tomorrow'",
+      "legacy_0_4_0": "crash: ValueError isoformat (no field name)",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: advisory_time: not an ISO-8601 timestamp: 'tomorrow'"
+    },
+    {
+      "case": "segments not a list",
+      "legacy_0_4_0": "crash: TypeError string indices",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: segments: need a non-empty list of segments"
+    },
+    {
+      "case": "storm not an object",
+      "legacy_0_4_0": "crash: AttributeError 'str' has no 'get'",
+      "harmful": false,
+      "fixed_0_5_0": "refused: invalid input: storm: expected object with the storm fix; storm.lat: required; storm.lon: required; storm.wind_kt: required; storm.heading_deg: required; storm.speed_kt: required"
+    },
+    {
+      "case": "duplicate segment",
+      "legacy_0_4_0": "scored: Al Mukalla double-counted, Al Ghaydah lost team",
+      "harmful": true,
+      "fixed_0_5_0": "refused: invalid input: segments[6].name: duplicate segment name 'Al Mukalla' (names are segment identity on the sheet; a duplicated segment double-counts its people)"
+    }
+  ],
+  "residuals": [
+    "unknown extra keys ignored (misspelled optional key still defaults)",
+    "ranges are wide physical bounds, not meteorological plausibility",
+    "headline AUC/backtest unchanged, not re-run"
+  ]
+}
