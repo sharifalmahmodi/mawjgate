@@ -1,4 +1,19 @@
 # Changelog
+## 0.5.0 — 2026-12-26
+Input contract: the assess payload is validated whole before scoring
+and refused by field name (`InputContractError`; CLI exits 2, no
+sheet). Pre-registered benchmark, 38 one-field corruptions of the
+Chapala example; legacy measured live with unmodified 0.4.0 before
+the fix, reproduced labelled in-script: 0.4.0 silently scored 30/38
+(7 unnamed crashes, 1 refusal), 15 harmful (storm.lat=999 -> every
+segment WATCH, 0 kits; negative population -> Al Mukalla lost its
+team; negative shelter_capacity -> -10,550/12,650 kits; future
+advisory clamped to age 0/fresh; teams=2.9 truncated, teams=True = 1
+team). 0.5.0 refuses 38/38 by field name; gate_for(NaN) and direct
+marsa_allocate inputs are guarded too. Clean gates/kits identical;
+headline metrics declared unchanged, not re-run
+(scripts/input_contract_benchmark.py, docs/input-contract.json).
+32 tests.
 ## 0.4.0 — 2026-12-25
 Model artifact contract: `model.json` is validated whole on load
 (and when a caller passes a dict in) and refused by field name

@@ -47,6 +47,34 @@ storm x segment rows; damaging impact = centre within 150 km at
 ![Missing-motion benchmark output](docs/screenshots/04-missing-motion.png)
 ![Kits-apportionment benchmark output](docs/screenshots/05-kits-apportionment.png)
 
+**0.5.0 — the input payload is validated whole, or refused by
+name.** assess() checked only that the storm fix fields were present:
+one corrupt field produced a confident, wrong sheet. Pre-registered,
+then measured live on the unmodified 0.4.0 with 38 one-field
+corruptions of the Chapala example: legacy silently scored **30/38**
+(7 unnamed crashes, 1 refusal), **15 harmful** — `storm.lat=999`
+read every segment WATCH (Al Mukalla OPEN_SHELTERS p_upper
+0.5790 -> 0.0033, 0 kits), negative population silently cost Al
+Mukalla its team, negative `shelter_capacity` produced -10,550 kits
+for one segment and 12,650 for another, an advisory dated 30 days in
+the future was clamped to age 0 and treated fresh, `teams=2.9`
+truncated to 2 and `teams=True` meant 1 team, NaN wind scored as
+extreme. 0.5.0 refuses **38/38 by field name**
+(`InputContractError`, CLI exit 2, no sheet): wide physical ranges,
+finite numbers only (no bool/string coercion), integer teams/kits,
+duplicate segment names refused, timestamps need an explicit offset
+and an advisory after `as_of` is refused; `gate_for(NaN)` no longer
+falls through to WATCH. Clean payload gates/kits identical; headline
+AUC/backtest declared unchanged, not re-run. Declared residuals:
+unknown extra keys are ignored, ranges catch corruption not
+meteorological implausibility. Reproduce:
+`python3 scripts/input_contract_benchmark.py`
+([docs/input-contract.json](docs/input-contract.json)).
+Screenshot below is a PIL rendering of the real benchmark output,
+labelled as such in the image.
+
+![Input-contract benchmark: legacy vs 0.5.0 (PIL rendering of real benchmark output)](docs/screenshots/07-input-contract.png)
+
 **0.4.0 — the model artifact is validated whole, or refused by
 name.** The shipped `model.json` was loaded unvalidated: the features
 list was never compared with the code, a missing `safety_kappa`
