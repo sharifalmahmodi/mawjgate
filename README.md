@@ -47,6 +47,35 @@ storm x segment rows; damaging impact = centre within 150 km at
 ![Missing-motion benchmark output](docs/screenshots/04-missing-motion.png)
 ![Kits-apportionment benchmark output](docs/screenshots/05-kits-apportionment.png)
 
+**0.6.0 — a CI gate that fails when a response config leaves
+OPEN_SHELTERS uncovered.** `assess` exited 0 whatever it printed, and
+the shipped GitHub Action only ran `assess` — so cutting teams/kits
+until an OPEN_SHELTERS segment lost its team passed any pipeline
+silently. Measured live on 0.5.0 first: Chapala fixture baseline
+(4 teams/8,000 kits) uncovered 2,599 expected people, 0 OPEN_SHELTERS
+uncovered; regressed (1 team/500 kits) uncovered 37,920 with Hadibu
+(Socotra) OPEN_SHELTERS uncovered — exit 0 both ways, and `gate` was
+an invalid choice. 0.6.0 adds `mawjgate gate --baseline <payload>
+--candidate <payload>`: both payloads must describe the same storm
+and segments (only teams/shelter_kits/action_hours may differ), and
+the gate exits 1 naming violations when covered expected-people
+share drops >2pp (97.8% -> 68.6% on the fixture), worst critical
+district share drops >2pp (100% -> 0%, Socotra), uncovered
+OPEN_SHELTERS rises at all (0 -> 1), or uncovered expected people
+rises >2% (2,599 -> 37,920); a stale candidate against a fresh
+baseline is a named violation, both-stale/mismatched payloads refuse
+by name (exit 3). The composite Action gains baseline/candidate
+inputs (assess mode unchanged); CI runs the shipped Action on the
+passing pair and asserts the regressed pair exits 1. Declared
+residual: policy gate over one storm scenario, operator thresholds;
+passing does not prove field outcomes. Headline IBTrACS metrics
+unchanged, not re-run. Reproduce:
+`PYTHONPATH=src python3 scripts/ci_gate_benchmark.py`
+([docs/ci-gate.json](docs/ci-gate.json)). Screenshot below is a PIL
+rendering of the real gate output, labelled as such in the image.
+
+![CI gate benchmark: regressed candidate fails by name (PIL rendering of real gate output)](docs/screenshots/08-ci-gate.png)
+
 **0.5.0 — the input payload is validated whole, or refused by
 name.** assess() checked only that the storm fix fields were present:
 one corrupt field produced a confident, wrong sheet. Pre-registered,

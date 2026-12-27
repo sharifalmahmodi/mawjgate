@@ -1,13 +1,29 @@
-name: "MawjGate assess"
-description: "Run the MawjGate cyclone decision gate on a JSON input in CI"
+name: "MawjGate assess / CI allocation gate"
+description: "Run the MawjGate cyclone decision gate on a JSON input in CI, or gate a candidate response payload against a baseline for the same storm/segments"
 inputs:
   input:
-    description: "Path to the assessment JSON file"
-    required: true
+    description: "Path to the assessment JSON file (assess mode)"
+    required: false
+    default: ""
+  baseline:
+    description: "Path to the baseline payload JSON (gate mode; needs candidate too)"
+    required: false
+    default: ""
+  candidate:
+    description: "Path to the candidate payload JSON (gate mode; needs baseline too)"
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
     - shell: bash
       run: |
         python3 -m pip install --quiet "${{ github.action_path }}"
-        mawjgate assess "${{ inputs.input }}"
+        if [ -n "${{ inputs.baseline }}" ] && [ -n "${{ inputs.candidate }}" ]; then
+          mawjgate gate --baseline "${{ inputs.baseline }}" --candidate "${{ inputs.candidate }}"
+        elif [ -n "${{ inputs.input }}" ]; then
+          mawjgate assess "${{ inputs.input }}"
+        else
+          echo "MawjGate action: give input (assess) or baseline+candidate (gate)" >&2
+          exit 3
+        fi

@@ -1,4 +1,20 @@
 # Changelog
+## 0.6.0 — 2026-12-27
+CI cyclone-allocation gate: `mawjgate gate --baseline --candidate`
+assesses both payloads (same storm/segments required; only
+teams/shelter_kits/action_hours may differ) and exits 1 naming
+violations when covered expected-people share drops >2pp, worst
+critical district (OPEN_SHELTERS district) share drops >2pp,
+uncovered OPEN_SHELTERS count rises, or uncovered expected people
+rises >2%; stale candidate vs fresh baseline is a violation,
+both-stale/mismatch/invalid refuse by name exit 3. Legacy measured
+live on 0.5.0: gate invalid choice, assess exit 0 on baseline and
+on regressed 1-team/500-kit Chapala payload (uncovered 2,599 ->
+37,920, Hadibu OPEN_SHELTERS uncovered). Composite action gains
+baseline/candidate inputs; CI cyclone-gate job runs shipped action
+on passing pair, asserts regressed exits 1
+(scripts/ci_gate_benchmark.py, docs/ci-gate.json). Headline metrics
+declared unchanged, not re-run. 34 tests.
 ## 0.5.0 — 2026-12-26
 Input contract: the assess payload is validated whole before scoring
 and refused by field name (`InputContractError`; CLI exits 2, no
