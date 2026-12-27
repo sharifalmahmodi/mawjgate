@@ -368,5 +368,43 @@ class TestInputContract(unittest.TestCase):
             self.assertEqual(cli.main(["assess", "x.json"]), 2)
 
 
+
+
+class TestCiGate(unittest.TestCase):
+    def _payload(self, **over):
+        import pathlib
+        base = json.loads(pathlib.Path(
+            "examples/ci-gate/baseline.json").read_text())
+        base.update(over)
+        return base
+
+    def test_gate_passes_identical_and_fails_regressed(self):
+        from mawjgate.gate import compare_payloads
+        base = self._payload()
+        ok = compare_payloads(base, self._payload())
+        self.assertTrue(ok["passed"])
+        bad = compare_payloads(base, self._payload(teams=1,
+                                                   shelter_kits=500))
+        self.assertFalse(bad["passed"])
+        self.assertEqual(bad["candidate"]["uncovered_open_shelters"], 1)
+        self.assertTrue(any("OPEN_SHELTERS" in v
+                            for v in bad["violations"]))
+        self.assertTrue(any("Socotra" in v for v in bad["violations"]))
+
+    def test_gate_refusals_by_name(self):
+        from mawjgate.gate import GateRefusal, compare_payloads
+        base = self._payload()
+        other_storm = self._payload()
+        other_storm["storm"] = {**base["storm"], "wind_kt": 60}
+        with self.assertRaises(GateRefusal):
+            compare_payloads(base, other_storm)
+        stale = self._payload(advisory_time="2015-10-30T00:00:00Z")
+        with self.assertRaises(GateRefusal):
+            compare_payloads(stale, stale)
+        report = compare_payloads(base, stale)
+        self.assertFalse(report["passed"])
+        self.assertTrue(any("STALE_ADVISORY" in v
+                            for v in report["violations"]))
+
 if __name__ == "__main__":
     unittest.main()
