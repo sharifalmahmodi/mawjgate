@@ -1,5 +1,9 @@
 name: "MawjGate assess / CI allocation gate"
-description: "Run the MawjGate cyclone decision gate on a JSON input in CI, or gate a candidate response payload against a baseline for the same storm/segments"
+description: "Run the MawjGate cyclone gate in CI, or fail when a candidate response weakens protection vs a baseline."
+author: "Sharif Ahmed Mohammed Musaed AL-MAHMODI"
+branding:
+  icon: wind
+  color: blue
 inputs:
   input:
     description: "Path to the assessment JSON file (assess mode)"
