@@ -1,0 +1,77 @@
+{
+  "benchmark": "mawjgate 0.6.0 CI cyclone-allocation gate",
+  "fixture": "examples/ci-gate derived from the real Chapala 2015-10-31 example; passing identical to baseline (4 teams/8000 kits), regressed 1 team/500 kits",
+  "legacy_0_5_0": "gate invalid choice exit 2; assess exit 0 on both baseline and regressed payloads (measured live before building)",
+  "results": {
+    "passing": {
+      "cli_exit": 0,
+      "passed": true,
+      "violations": [],
+      "baseline": {
+        "stale": false,
+        "eligible_segments": 5,
+        "covered_share": 0.9784848232741447,
+        "worst_critical_district": "Hadramaut",
+        "worst_critical_share": 1.0,
+        "uncovered_open_shelters": 0,
+        "uncovered_expected_people": 2598.6206896551726,
+        "teams": 4,
+        "shelter_kits": 8000
+      },
+      "candidate": {
+        "stale": false,
+        "eligible_segments": 5,
+        "covered_share": 0.9784848232741447,
+        "worst_critical_district": "Hadramaut",
+        "worst_critical_share": 1.0,
+        "uncovered_open_shelters": 0,
+        "uncovered_expected_people": 2598.6206896551726,
+        "teams": 4,
+        "shelter_kits": 8000
+      }
+    },
+    "regressed": {
+      "cli_exit": 1,
+      "passed": false,
+      "violations": [
+        "covered expected-people share 97.8% -> 68.6% (-29.24pp > 2.0pp allowed)",
+        "worst critical district covered share 100.0% (Hadramaut) -> 0.0% (Socotra) (-100.00pp > 2.0pp allowed)",
+        "uncovered OPEN_SHELTERS segments 0 -> 1 (+1 > 0 allowed)",
+        "uncovered expected people 2,599 -> 37,920 (+1359.2% > 2.0% allowed)"
+      ],
+      "baseline": {
+        "stale": false,
+        "eligible_segments": 5,
+        "covered_share": 0.9784848232741447,
+        "worst_critical_district": "Hadramaut",
+        "worst_critical_share": 1.0,
+        "uncovered_open_shelters": 0,
+        "uncovered_expected_people": 2598.6206896551726,
+        "teams": 4,
+        "shelter_kits": 8000
+      },
+      "candidate": {
+        "stale": false,
+        "eligible_segments": 5,
+        "covered_share": 0.6860432110593206,
+        "worst_critical_district": "Socotra",
+        "worst_critical_share": 0.0,
+        "uncovered_open_shelters": 1,
+        "uncovered_expected_people": 37919.95844582208,
+        "teams": 1,
+        "shelter_kits": 500
+      }
+    }
+  },
+  "refusals": {
+    "storm_mismatch": "storm mismatch: baseline and candidate must describe the same storm fix; only teams/shelter_kits/action_hours may differ",
+    "segment_mismatch": "segment mismatch: baseline and candidate must list the same segments (name/district/lat/lon/population) in the same order; only response config may differ",
+    "both_stale": "both payloads are STALE_ADVISORY: refusing to gate a decision on an old advisory — get a fresh official advisory",
+    "negative_threshold": "max_covered_drop_pp: need a finite number >= 0, got -1",
+    "missing_file_cli": {
+      "exit": 3,
+      "message": "mawjgate gate: cannot read candidate JSON: [Errno 2] No such file or directory: '/home/hatch/workspace/goals/daily-github-projects-data-ml-and-ai/hidden_files/mawjgate/examples/ci-gate/does-not-exist.json'"
+    }
+  },
+  "residual": "policy gate over one storm scenario, operator thresholds; passing does not prove field outcomes; headline IBTrACS metrics unchanged, not re-run"
+}
