@@ -89,6 +89,55 @@ def assess(payload, use_safety=True):
             "schedule": schedule, "summary": summary}
 
 
+def _run_gate(args):
+    from .gate import GateRefusal, compare_payloads
+    payloads = {}
+    for label, path in (("baseline", args.baseline),
+                        ("candidate", args.candidate)):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                payloads[label] = json.load(fh)
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"mawjgate gate: cannot read {label} JSON: {exc}",
+                  file=sys.stderr)
+            return 3
+    try:
+        report = compare_payloads(
+            payloads["baseline"], payloads["candidate"],
+            max_covered_drop_pp=args.max_covered_drop_pp,
+            max_worst_critical_drop_pp=args.max_worst_critical_drop_pp,
+            max_uncovered_open_increase=args.max_uncovered_open_increase,
+            max_uncovered_people_increase_pct=(
+                args.max_uncovered_people_increase_pct))
+    except GateRefusal as exc:
+        print(f"mawjgate gate: REFUSED: {exc}", file=sys.stderr)
+        return 3
+    if args.format == "json":
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        b, c = report["baseline"], report["candidate"]
+        print("MawjGate CI cyclone-allocation gate")
+        print(f"  covered expected-people share: "
+              f"{b['covered_share']:.1%} -> {c['covered_share']:.1%}")
+        print(f"  worst critical district share: "
+              f"{b['worst_critical_share']} -> "
+              f"{c['worst_critical_share']}")
+        print(f"  uncovered OPEN_SHELTERS: "
+              f"{b['uncovered_open_shelters']} -> "
+              f"{c['uncovered_open_shelters']}")
+        print(f"  uncovered expected people: "
+              f"{b['uncovered_expected_people']:,.0f} -> "
+              f"{c['uncovered_expected_people']:,.0f}")
+        if report["passed"]:
+            print("GATE PASS: candidate does not leave more expected "
+                  "exposure uncovered than baseline beyond thresholds.")
+        else:
+            print("GATE FAIL:")
+            for v in report["violations"]:
+                print(f"  - {v}")
+    return 0 if report["passed"] else 1
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="mawjgate", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -98,7 +147,21 @@ def main(argv=None):
                    help="print JSON instead of the sheet")
     a.add_argument("--no-safety", action="store_true",
                    help="gate on raw probability instead of the safety upper bound")
+    g = sub.add_parser(
+        "gate", help="CI gate: fail when a candidate response payload "
+                     "leaves more expected exposure uncovered than a "
+                     "baseline payload for the same storm/segments")
+    g.add_argument("--baseline", required=True)
+    g.add_argument("--candidate", required=True)
+    g.add_argument("--max-covered-drop-pp", type=float, default=2.0)
+    g.add_argument("--max-worst-critical-drop-pp", type=float, default=2.0)
+    g.add_argument("--max-uncovered-open-increase", type=int, default=0)
+    g.add_argument("--max-uncovered-people-increase-pct", type=float,
+                   default=2.0)
+    g.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
+    if args.cmd == "gate":
+        return _run_gate(args)
     try:
         with open(args.input, encoding="utf-8") as fh:
             payload = json.load(fh)
