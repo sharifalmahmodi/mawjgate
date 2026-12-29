@@ -406,5 +406,59 @@ class TestCiGate(unittest.TestCase):
         self.assertTrue(any("STALE_ADVISORY" in v
                             for v in report["violations"]))
 
+    def test_gate_refuses_segment_rewrite_by_path(self):
+        # 0.7.0: identity covered only name/district/lat/lon/
+        # population, so zeroing vulnerability on non-OPEN segments
+        # let a teams 4 -> 2 cut pass at 100% covered / 0 uncovered.
+        from mawjgate.gate import GateRefusal, compare_payloads
+        base = self._payload()
+        for field, value in (("vulnerability", 0), ("travel_hours", 720),
+                             ("boats", 0), ("shelter_capacity", 0)):
+            cand = self._payload(teams=2, shelter_kits=500)
+            cand["segments"][1][field] = value
+            with self.assertRaises(GateRefusal) as ctx:
+                compare_payloads(base, cand)
+            self.assertIn(f"segments[1].{field}", str(ctx.exception))
+        cand = self._payload(teams=2, shelter_kits=500)
+        for seg in cand["segments"]:
+            if seg["name"] not in ("Hadibu (Socotra)", "Al Mukalla"):
+                seg["vulnerability"] = 0
+        with self.assertRaises(GateRefusal):
+            compare_payloads(base, cand)
+
+    def test_gate_refuses_scenario_rewrite(self):
+        from mawjgate.gate import GateRefusal, compare_payloads
+        base = self._payload()
+        shifted = self._payload(teams=2,
+                                as_of="2016-06-30T12:00:00Z",
+                                advisory_time="2016-06-30T09:00:00Z")
+        with self.assertRaises(GateRefusal) as ctx:
+            compare_payloads(base, shifted)
+        self.assertIn("as_of", str(ctx.exception))
+        annotated = self._payload()
+        annotated["segments"][0]["note"] = "annotation"
+        with self.assertRaises(GateRefusal) as ctx:
+            compare_payloads(base, annotated)
+        self.assertIn("segments[0].note", str(ctx.exception))
+        dropped = self._payload()
+        del dropped["segments"][0]["vulnerability"]
+        with self.assertRaises(GateRefusal):
+            compare_payloads(base, dropped)
+
+    def test_gate_still_judges_response_only_and_stale(self):
+        # Controls that must not become refusals: response-config
+        # changes are judged; a stale advisory is a violation.
+        from mawjgate.gate import compare_payloads
+        base = self._payload()
+        report = compare_payloads(
+            base, self._payload(teams=3, shelter_kits=4000,
+                                action_hours=18))
+        self.assertIn("passed", report)
+        stale = self._payload(advisory_time="2015-10-30T00:00:00Z")
+        report = compare_payloads(base, stale)
+        self.assertFalse(report["passed"])
+        self.assertTrue(any("STALE_ADVISORY" in v
+                            for v in report["violations"]))
+
 if __name__ == "__main__":
     unittest.main()
