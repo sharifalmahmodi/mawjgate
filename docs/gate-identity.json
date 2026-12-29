@@ -1,0 +1,36 @@
+{
+  "benchmark": "mawjgate 0.7.0 gate scenario identity",
+  "fixture": "examples/ci-gate baseline (Chapala 2015-10-31, 4 teams/8000 kits); tamper grid built on the honest cut teams=2/shelter_kits=500",
+  "legacy_0_6_0": {
+    "tamper_cases": 33,
+    "tamper_refused": 0,
+    "tamper_passed": 2,
+    "tamper_silently_judged": 33,
+    "passing_rewrites": [
+      "vulnerability=0 on non-OPEN_SHELTERS segments (covered 100%, uncovered 0)",
+      "travel_hours=720 on non-OPEN_SHELTERS segments (covered 99.6%, uncovered 382)",
+      "vulnerability=0 on all segments games the value metrics (covered 100% by the zero-total convention, uncovered 0) but still fails on the uncovered OPEN_SHELTERS count"
+    ],
+    "honest_cut_teams2_kits500": "FAIL covered 97.8% -> 81.4%, uncovered 2,599 -> 22,495"
+  },
+  "current": {
+    "tamper_cases": 33,
+    "tamper_refused": 33,
+    "tamper_passed": [],
+    "refusals_named_path": 33,
+    "controls": {
+      "identical": "passed",
+      "honest_cut": "failed",
+      "regressed_fixture": "failed",
+      "response_only": "failed",
+      "stale_candidate": "failed"
+    }
+  },
+  "bars": {
+    "B1_all_tamper_refused": true,
+    "B2_controls_unchanged": true,
+    "B3_response_only_judged": true,
+    "B4_refusals_name_path": true
+  },
+  "residual": "advisory_time may still differ (staleness is judged as a violation, not identity); gate metrics do not directly gate kits_used, so a kits-only cut with teams unchanged can still pass; headline IBTrACS metrics unchanged, not re-run"
+}
