@@ -1,4 +1,4 @@
-"""CI cyclone-allocation gate (0.6.0).
+"""CI cyclone-allocation gate (0.6.0; scenario identity hardened 0.7.0).
 
 Compares a baseline and a candidate response payload for the SAME storm
 and the SAME segments — only response config (teams / shelter_kits /
@@ -16,14 +16,28 @@ advisory always overrides this tool.
 """
 
 ELIGIBLE = ("OPEN_SHELTERS", "RECALL_BOATS", "PREPARE")
-SEGMENT_IDENTITY = ("name", "district", "lat", "lon", "population")
+# 0.7.0: scenario identity is the whole payload minus the keys that
+# may legitimately differ. Before 0.7.0 segment identity covered only
+# name/district/lat/lon/population, so a candidate could rewrite
+# vulnerability/boats/travel_hours/shelter_capacity — fields that
+# drive segment value, allocation and kits — and be judged on an
+# easier scenario than the baseline: on the Chapala fixture, cutting
+# teams 4 -> 2 honestly failed, but the same cut with vulnerability
+# zeroed on non-OPEN_SHELTERS segments passed at 100% covered /
+# 0 uncovered (scripts/gate_identity_benchmark.py). An allowlist of
+# differing keys cannot drift out of date when a field is added the
+# way a denylist of identity fields did. advisory_time may differ:
+# staleness is a candidate weakness judged as a violation, not a
+# scenario change. as_of may not: it sets the assessment month
+# feature and the scenario clock.
+MAY_DIFFER = ("teams", "shelter_kits", "action_hours", "advisory_time")
 
 
 class GateRefusal(ValueError):
     """Named refusal: the gate cannot judge these payloads (exit 3)."""
 
 
-def _identity(payload, label):
+def _scenario(payload, label):
     if not isinstance(payload, dict):
         raise GateRefusal(f"{label}: payload must be a JSON object")
     storm = payload.get("storm")
@@ -33,12 +47,31 @@ def _identity(payload, label):
         raise GateRefusal(
             f"{label}: payload needs a storm object and non-empty "
             "segments list")
-    seg_ids = []
     for seg in segments:
         if not isinstance(seg, dict):
             raise GateRefusal(f"{label}: every segment must be an object")
-        seg_ids.append(tuple(seg.get(k) for k in SEGMENT_IDENTITY))
-    return storm, seg_ids
+    return {k: v for k, v in payload.items() if k not in MAY_DIFFER}
+
+
+def _diff_paths(a, b, path=""):
+    """Differing leaf paths between two scenario structures."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        paths = []
+        for key in sorted(set(a) | set(b), key=str):
+            child = f"{path}.{key}" if path else str(key)
+            if key not in a or key not in b:
+                paths.append(child)
+            else:
+                paths.extend(_diff_paths(a[key], b[key], child))
+        return paths
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return [f"{path} (length {len(a)} -> {len(b)})"]
+        paths = []
+        for i, (x, y) in enumerate(zip(a, b)):
+            paths.extend(_diff_paths(x, y, f"{path}[{i}]"))
+        return paths
+    return [] if a == b else [path]
 
 
 def _metrics(result):
@@ -98,18 +131,18 @@ def compare_payloads(baseline, candidate, max_covered_drop_pp=2.0,
             or max_uncovered_open_increase < 0:
         raise GateRefusal("max_uncovered_open_increase: need an integer "
                           f">= 0, got {max_uncovered_open_increase!r}")
-    b_storm, b_segs = _identity(baseline, "baseline")
-    c_storm, c_segs = _identity(candidate, "candidate")
-    if b_storm != c_storm:
+    b_scenario = _scenario(baseline, "baseline")
+    c_scenario = _scenario(candidate, "candidate")
+    if b_scenario != c_scenario:
+        paths = _diff_paths(b_scenario, c_scenario)
+        shown = ", ".join(paths[:8])
+        if len(paths) > 8:
+            shown += f", and {len(paths) - 8} more"
         raise GateRefusal(
-            "storm mismatch: baseline and candidate must describe the "
-            "same storm fix; only teams/shelter_kits/action_hours may "
-            "differ")
-    if b_segs != c_segs:
-        raise GateRefusal(
-            "segment mismatch: baseline and candidate must list the "
-            "same segments (name/district/lat/lon/population) in the "
-            "same order; only response config may differ")
+            "scenario mismatch: baseline and candidate must describe "
+            "the same storm, segments and as_of; only "
+            "teams/shelter_kits/action_hours (and advisory_time, "
+            f"judged for staleness) may differ — differing: {shown}")
 
     from .cli import assess  # lazy: cli imports this module
     try:
