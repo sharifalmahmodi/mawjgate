@@ -47,6 +47,41 @@ storm x segment rows; damaging impact = centre within 150 km at
 ![Missing-motion benchmark output](docs/screenshots/04-missing-motion.png)
 ![Kits-apportionment benchmark output](docs/screenshots/05-kits-apportionment.png)
 
+**0.7.0 — the CI gate can no longer be passed by rewriting who is
+at risk.** The 0.6.0 gate documents that only response config
+(teams/shelter_kits/action_hours) may differ between baseline and
+candidate, but segment identity was checked on five fields only
+(name/district/lat/lon/population) — while `vulnerability`, `boats`,
+`travel_hours` and `shelter_capacity` also drive segment value,
+allocation and kits. Measured live on the unmodified 0.6.0 with
+pre-registered bars (`scripts/gate_identity_benchmark.py`): cutting
+teams 4 -> 2 and kits 8,000 -> 500 on the Chapala fixture honestly
+**fails** (covered 97.8% -> 81.4%, uncovered 2,599 -> 22,495 expected
+people), yet the same cut with `vulnerability` zeroed on the
+non-OPEN_SHELTERS segments **passed** at 100% covered / 0 uncovered,
+as did `travel_hours=720` on those segments (99.6% / 382). Over a
+33-case tamper grid (9 combined rewrites + 24 single-field extremes)
+0.6.0 refused **0/33** and silently judged all 33. 0.7.0 defines
+scenario identity as the whole payload minus an allowlist of keys
+that may differ (teams/shelter_kits/action_hours, plus
+`advisory_time`, whose staleness is judged as a violation) and
+refuses **33/33 by differing path** (e.g.
+`segments[1].vulnerability`, `as_of`; CLI exit 3). Controls
+unchanged: identical passes, honest cut and regressed fixture fail,
+stale candidate is a named violation, response-config-only changes
+are still judged. Declared losses/residuals: semantically equivalent
+but non-identical payloads are now refused (missing optional field
+vs explicit default, extra annotation keys, a different `as_of`) —
+regenerate the baseline from the same scenario; gate metrics still
+do not directly gate `kits_used`, so a kits-only cut with teams
+unchanged can pass; headline IBTrACS metrics unchanged, not re-run.
+Reproduce: `PYTHONPATH=src python3 scripts/gate_identity_benchmark.py`
+([docs/gate-identity.json](docs/gate-identity.json)). Screenshot
+below is a PIL rendering of the real benchmark output, labelled as
+such in the image.
+
+![Gate-identity benchmark: tampered candidates refused by path (PIL rendering of real benchmark output)](docs/screenshots/09-gate-identity.png)
+
 **0.6.0 — a CI gate that fails when a response config leaves
 OPEN_SHELTERS uncovered.** `assess` exited 0 whatever it printed, and
 the shipped GitHub Action only ran `assess` — so cutting teams/kits

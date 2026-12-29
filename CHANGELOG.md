@@ -1,4 +1,28 @@
 # Changelog
+## 0.7.0 — 2026-12-29
+CI gate scenario identity: the gate documented that only
+teams/shelter_kits/action_hours may differ between baseline and
+candidate, but segment identity covered only
+name/district/lat/lon/population, while vulnerability/boats/
+travel_hours/shelter_capacity drive value, allocation and kits.
+Measured live on unmodified 0.6.0 with pre-registered bars
+(scripts/gate_identity_benchmark.py, docs/gate-identity.json):
+teams 4 -> 2 / kits 8,000 -> 500 on the Chapala fixture honestly
+fails (covered 97.8% -> 81.4%, uncovered 2,599 -> 22,495), but with
+vulnerability zeroed on non-OPEN_SHELTERS segments it passed at
+100% covered / 0 uncovered (travel_hours=720 there also passed,
+99.6% / 382); over 33 tamper cases 0.6.0 refused 0 and silently
+judged all 33. 0.7.0 identity is the whole payload minus an
+allowlist of may-differ keys (teams/shelter_kits/action_hours +
+advisory_time, judged for staleness); any other difference refuses
+by path (GateRefusal, CLI exit 3), 33/33. Controls unchanged
+(identical passes; honest cut/regressed fail; stale candidate a
+violation; response-only changes judged). Breaking/declared:
+non-identical-but-equivalent payloads (missing optional vs explicit
+default, extra keys, different as_of) are now refused — regenerate
+the baseline from the same scenario; kits_used is still not gated
+directly, so a kits-only cut can pass. Headline metrics declared
+unchanged, not re-run. 37 tests.
 ## 0.6.0 — 2026-12-27
 CI cyclone-allocation gate: `mawjgate gate --baseline --candidate`
 assesses both payloads (same storm/segments required; only

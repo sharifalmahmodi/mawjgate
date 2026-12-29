@@ -4,8 +4,8 @@ title: "MawjGate: last-mile cyclone decision gate and MARSA recall/shelter alloc
 authors:
   - family-names: "AL-MAHMODI"
     given-names: "Sharif Ahmed Mohammed Musaed"
-version: "0.6.0"
-date-released: "2026-12-20"
+version: "0.7.0"
+date-released: "2026-12-29"
 license: MIT
 abstract: >-
   Offline zero-dependency decision layer below official cyclone
