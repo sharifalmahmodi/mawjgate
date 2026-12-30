@@ -1,4 +1,30 @@
 # Changelog
+## 0.8.0 — 2026-12-30
+Text door: the three JSON text doors (assess input, gate payloads,
+model artifact) now decode strictly instead of plain `json.load` —
+duplicate keys at any depth (incl. escaped-key and identical-value
+duplicates), `NaN`/`Infinity`/`-Infinity` constants, float overflow
+(`1e999`), integers over 30 digits, nesting over 100, invalid UTF-8
+and lone surrogates are refused by name before any contract or
+scoring (assess exit 2, gate/model exit 3, existing conventions).
+Measured live on unmodified 0.7.0 with the Chapala example (control
+teams 4, kits 8000, 4 segments allocated, max p_upper 0.5790,
+uncovered 2,599): duplicate teams 4-then-1 (also escaped key) cut
+allocation to 1 segment, uncovered 37,920, exit 0; duplicate storm
+wind_kt 110-then-30 downgraded both OPEN_SHELTERS to PREPARE;
+nested duplicate population changed uncovered to 1,019;
+NaN/Infinity/1e999 in `_`-metadata scored; 5000-digit integer /
+depth-10000 nesting / invalid UTF-8 / lone surrogate crashed with
+unnamed tracebacks; gate candidate with duplicate teams 1-then-4
+passed; model.json with duplicate `safety_kappa` 1.0-then-shipped
+loaded. After: pre-registered bars B1-B5 all pass (assess duplicates,
+assess constants/oversized/deep/UTF-8, gate door, model door,
+controls byte-identical to 0.7.0 by stdout sha256). Residuals
+declared: identical-value duplicates refused; dict-API callers
+bypass the text door (parsed-dict contracts still apply);
+digit/depth limits apply inside `_`-metadata too. Headline metrics
+unchanged, not re-run. scripts/text_door_benchmark.py +
+docs/text-door.json; 5 new tests (42 total).
 ## 0.7.0 — 2026-12-29
 CI gate scenario identity: the gate documented that only
 teams/shelter_kits/action_hours may differ between baseline and
