@@ -20,7 +20,8 @@ import json
 import sys
 
 from .allocate import marsa_allocate
-from .contracts import InputContractError, validate_payload
+from .contracts import (InputContractError, strict_json_loads,
+                        validate_payload)
 from .features import derive
 from .model import (ModelContractError, load_model,
                     model_fingerprint, predict_proba, safety_upper)
@@ -95,10 +96,17 @@ def _run_gate(args):
     for label, path in (("baseline", args.baseline),
                         ("candidate", args.candidate)):
         try:
-            with open(path, encoding="utf-8") as fh:
-                payloads[label] = json.load(fh)
-        except (OSError, json.JSONDecodeError) as exc:
+            with open(path, "rb") as fh:
+                # 0.8.0 text door: duplicate keys / NaN / overflow /
+                # oversized / deep / invalid UTF-8 refused by name.
+                payloads[label] = strict_json_loads(
+                    fh.read(), source=f"{label} payload")
+        except OSError as exc:
             print(f"mawjgate gate: cannot read {label} JSON: {exc}",
+                  file=sys.stderr)
+            return 3
+        except InputContractError as exc:
+            print(f"mawjgate gate: refusing {label} text: {exc}",
                   file=sys.stderr)
             return 3
     try:
@@ -163,10 +171,15 @@ def main(argv=None):
     if args.cmd == "gate":
         return _run_gate(args)
     try:
-        with open(args.input, encoding="utf-8") as fh:
-            payload = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
+        with open(args.input, "rb") as fh:
+            # 0.8.0 text door: duplicate keys / NaN / overflow /
+            # oversized / deep / invalid UTF-8 refused by name.
+            payload = strict_json_loads(fh.read(), source="input")
+    except OSError as exc:
         print(f"mawjgate: cannot read input JSON: {exc}", file=sys.stderr)
+        return 2
+    except InputContractError as exc:
+        print(f"mawjgate: refusing input text: {exc}", file=sys.stderr)
         return 2
     try:
         result = assess(payload, use_safety=not args.no_safety)

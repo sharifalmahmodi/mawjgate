@@ -18,13 +18,149 @@ Ranges are physical, declared here, and deliberately wide (a real
 extreme must never be refused): they catch sign/unit/typo corruption,
 not meteorology. Unknown extra keys are ignored (declared residual:
 a misspelled optional key still falls back to its default).
+
+Text door (0.8.0): every contract above validates an already-parsed
+dict, but the three JSON text doors (assess input file, gate payload
+files, model artifact) used plain json.load — so the text could say
+two things and only the last was scored. Measured live on unmodified
+0.7.0 (Chapala example control teams 4, kits 8000, 4 segments
+allocated, max p_upper 0.5790, uncovered 2,599): duplicate "teams"
+4-then-1 (also via an escaped key) cut allocation to 1 segment and
+raised uncovered to 37,920 with exit 0, duplicate storm "wind_kt"
+110-then-30 downgraded both OPEN_SHELTERS to PREPARE, a nested
+duplicate segment "population" changed uncovered to 1,019;
+NaN/Infinity/1e999 in _-metadata scored; a 5000-digit integer,
+depth-10000 nesting, invalid UTF-8 and a lone surrogate each crashed
+with an unnamed traceback; a gate candidate with duplicate "teams"
+1-then-4 passed; model.json with duplicate "safety_kappa"
+1.0-then-shipped loaded (checksum sees only the parsed dict).
+strict_json_loads() now decodes every text door: duplicate keys at
+any depth (identical values too — the text is ambiguous),
+NaN/Infinity constants, float overflow (1e999), integers over 30
+digits, nesting over 100, invalid UTF-8 and lone surrogates are
+refused by name before any contract or scoring runs. Declared
+residuals: dict-API callers bypass the text door by construction
+(the parsed-dict contracts still apply); the digit/depth limits
+apply inside _-metadata too. See docs/text-door.json.
 """
 import datetime
+import json
 import math
 
 
 class InputContractError(ValueError):
     """Raised when an assess payload / allocation input is malformed."""
+
+
+MAX_JSON_DEPTH = 100
+MAX_JSON_INT_DIGITS = 30
+
+
+def strict_json_loads(data, source="input"):
+    """Decode JSON text at a text door, refusing ambiguity by name (0.8.0).
+
+    `data` is bytes (decoded as strict UTF-8) or str. Raises
+    InputContractError naming the defect; callers map it to their
+    existing exit code (assess 2, gate 3, model artifact 3 via
+    ModelContractError). Valid documents parse to exactly what
+    json.loads produced before.
+    """
+    if isinstance(data, (bytes, bytearray)):
+        try:
+            text = bytes(data).decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise InputContractError(
+                f"{source}: not valid UTF-8 ({exc}); re-save the file "
+                "as UTF-8 JSON") from None
+    else:
+        text = data
+
+    # Depth pre-scan (string-aware): json's own recursion limit would
+    # otherwise crash unnamed on deeply nested text.
+    depth = 0
+    in_string = escaped = False
+    for ch in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+        elif ch in "[{":
+            depth += 1
+            if depth > MAX_JSON_DEPTH:
+                raise InputContractError(
+                    f"{source}: JSON nesting deeper than "
+                    f"{MAX_JSON_DEPTH} levels refused (text door)")
+        elif ch in "]}":
+            depth -= 1
+
+    def no_duplicates(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise InputContractError(
+                    f"{source}: duplicate key {key!r} — the file says "
+                    "two things and only the last would be scored; "
+                    "keep one value per key")
+            obj[key] = value
+        return obj
+
+    def no_constant(name):
+        raise InputContractError(
+            f"{source}: {name} is not valid JSON and is refused at "
+            "the text door (write a finite number)")
+
+    def finite_float(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise InputContractError(
+                f"{source}: number {token[:32]} overflows to infinity "
+                "and is refused at the text door")
+        return value
+
+    def bounded_int(token):
+        if len(token.lstrip("-")) > MAX_JSON_INT_DIGITS:
+            raise InputContractError(
+                f"{source}: integer with more than "
+                f"{MAX_JSON_INT_DIGITS} digits refused at the text "
+                "door (oversized integer)")
+        return int(token)
+
+    try:
+        parsed = json.loads(text, object_pairs_hook=no_duplicates,
+                            parse_constant=no_constant,
+                            parse_float=finite_float,
+                            parse_int=bounded_int)
+    except InputContractError:
+        raise
+    except json.JSONDecodeError as exc:
+        raise InputContractError(
+            f"{source}: not valid JSON ({exc})") from None
+    except RecursionError:
+        raise InputContractError(
+            f"{source}: JSON nesting too deep (text door)") from None
+
+    def check_strings(value):
+        if isinstance(value, str):
+            if any(0xD800 <= ord(c) <= 0xDFFF for c in value):
+                raise InputContractError(
+                    f"{source}: lone surrogate in a string refused at "
+                    "the text door (it cannot be printed or encoded "
+                    "as UTF-8)")
+        elif isinstance(value, dict):
+            for k, v in value.items():
+                check_strings(k)
+                check_strings(v)
+        elif isinstance(value, list):
+            for v in value:
+                check_strings(v)
+
+    check_strings(parsed)
+    return parsed
 
 
 def _num(value, field, lo, hi, problems, required=True):
