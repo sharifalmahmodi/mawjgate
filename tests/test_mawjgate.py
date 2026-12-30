@@ -460,5 +460,87 @@ class TestCiGate(unittest.TestCase):
         self.assertTrue(any("STALE_ADVISORY" in v
                             for v in report["violations"]))
 
+
+class TestTextDoor(unittest.TestCase):
+    # 0.8.0: the three JSON text doors decode strictly; on 0.7.0 a
+    # duplicate "teams" 4-then-1 silently cut allocation 4 -> 1
+    # segments on the Chapala example with exit 0
+    # (docs/text-door.json).
+    def _tmp(self, data):
+        import tempfile
+        with tempfile.NamedTemporaryFile(
+                "wb", suffix=".json", delete=False) as fh:
+            fh.write(data if isinstance(data, bytes)
+                     else data.encode())
+            return fh.name
+
+    def _example(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "examples",
+                            "chapala-2015-10-31.json")
+        return open(path, encoding="utf-8").read()
+
+    def test_duplicate_teams_refused_exit_2(self):
+        import mawjgate.cli as cli
+        text = self._example().replace(
+            '"teams":4', '"teams":4,"teams":1', 1)
+        self.assertEqual(cli.main(["assess", self._tmp(text),
+                                   "--json"]), 2)
+        escaped = self._example().replace(
+            '"teams":4', '"teams":4,"\\u0074eams":1', 1)
+        self.assertEqual(cli.main(["assess", self._tmp(escaped)]), 2)
+        identical = self._example().replace(
+            '"teams":4', '"teams":4,"teams":4', 1)
+        self.assertEqual(cli.main(["assess", self._tmp(identical)]), 2)
+
+    def test_constants_oversized_deep_utf8_surrogate_exit_2(self):
+        import mawjgate.cli as cli
+        ex = self._example()
+        cases = [
+            ex.replace('"action_hours"', '"_probe":NaN,"action_hours"',
+                       1),
+            ex.replace('"action_hours"',
+                       '"_probe":1e999,"action_hours"', 1),
+            ex.replace('"action_hours"',
+                       '"_probe":' + "9" * 5000 + ',"action_hours"', 1),
+            ex.replace('"action_hours"',
+                       '"_probe":' + "[" * 101 + "]" * 101 +
+                       ',"action_hours"', 1),
+            ex.replace('"Hadibu (Socotra)"', '"Hadibu \\ud800"', 1),
+            b'{"storm": {"name": "X\xff"}}',
+        ]
+        for data in cases:
+            self.assertEqual(cli.main(["assess", self._tmp(data)]), 2)
+
+    def test_gate_duplicate_teams_refused_exit_3(self):
+        import mawjgate.cli as cli
+        base = os.path.join(os.path.dirname(__file__), "..", "examples",
+                            "ci-gate", "baseline.json")
+        cand = open(base, encoding="utf-8").read().replace(
+            '"teams": 4', '"teams": 1, "teams": 4', 1)
+        self.assertEqual(cli.main(["gate", "--baseline", base,
+                                   "--candidate", self._tmp(cand)]), 3)
+
+    def test_model_duplicate_kappa_refused_by_name(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "src",
+                            "mawjgate", "data", "model.json")
+        text = open(path, encoding="utf-8").read().replace(
+            '"safety_kappa": 1.75',
+            '"safety_kappa": 1.0, "safety_kappa": 1.75')
+        with self.assertRaises(ModelContractError) as ctx:
+            load_model(self._tmp(text))
+        self.assertIn("duplicate key", str(ctx.exception))
+        with self.assertRaises(ModelContractError):
+            load_model(self._tmp(b'{"x": "\xff"}'))
+
+    def test_valid_text_still_accepted(self):
+        import mawjgate.cli as cli
+        ex = self._example().replace(
+            '"action_hours"',
+            '"_probe":{"deep":' + "[" * 50 + "1" + "]" * 50 +
+            ',"n":' + "9" * 30 + '},"action_hours"', 1)
+        self.assertEqual(cli.main(["assess", self._tmp(ex),
+                                   "--json"]), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
