@@ -1,0 +1,225 @@
+{
+  "legacy_0.7.0": {
+    "control": {
+      "teams": 4,
+      "shelter_kits": 8000,
+      "segments_allocated": 4,
+      "max_p_upper": 0.579,
+      "uncovered_expected_people": 2599,
+      "exit": 0
+    },
+    "duplicate_teams_4_then_1_plain_and_escaped_key": "exit 0, allocated 4->1, uncovered 2599->37920",
+    "duplicate_wind_kt_110_then_30": "exit 0, max p_upper 0.5790->0.0882, OPEN_SHELTERS downgraded to PREPARE",
+    "duplicate_nested_population_60000_then_600": "exit 0, uncovered 2599->1019",
+    "duplicate_shelter_kits_8000_then_0": "exit 0, kits 0",
+    "duplicate_identical_teams": "exit 0, byte-identical output",
+    "nan_infinity_overflow_in_metadata": "exit 0 (all four)",
+    "known_field_nan": "already refused exit 2 (0.5.0)",
+    "integer_5000_digits": "unnamed ValueError traceback, exit 1",
+    "nesting_depth_10000": "RecursionError traceback, exit 1",
+    "invalid_utf8": "UnicodeDecodeError traceback, exit 1 (assess, gate, model)",
+    "lone_surrogate_segment_name": "UnicodeEncodeError traceback at print, exit 1",
+    "gate_duplicate_teams_1_then_4": "PASS, exit 0",
+    "gate_duplicate_vulnerability_0_then_0.9": "PASS, exit 0",
+    "gate_duplicate_identical_teams": "PASS, exit 0",
+    "gate_nan_metadata": "already refused exit 3 as scenario mismatch, not by name",
+    "model_duplicate_kappa_1.0_then_shipped": "loaded (sha256 matches parsed dict)",
+    "model_weak_last_kappa": "already caught by sha256 (0.4.0)",
+    "model_nan_extra": "already caught as unknown top-level key (0.4.0)"
+  },
+  "fixed_0.8.0": {
+    "B1_assess_duplicates": {
+      "duplicate_teams": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: duplicate key 'teams' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_wind_kt": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: duplicate key 'wind_kt' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_shelter_kits": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: duplicate key 'shelter_kits' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_nested_population": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: duplicate key 'population' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_teams_escaped_key": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: duplicate key 'teams' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_identical_teams": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: duplicate key 'teams' — the file says two things and only the last would be scored; keep one value per key"
+      }
+    },
+    "B2_assess_text": {
+      "nan_metadata": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: NaN is not valid JSON and is refused at the text door (write a finite number)"
+      },
+      "infinity_metadata": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: Infinity is not valid JSON and is refused at the text door (write a finite number)"
+      },
+      "neg_infinity_metadata": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: -Infinity is not valid JSON and is refused at the text door (write a finite number)"
+      },
+      "overflow_1e999_metadata": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: number 1e999 overflows to infinity and is refused at the text door"
+      },
+      "integer_5000_digits": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: integer with more than 30 digits refused at the text door (oversized integer)"
+      },
+      "nesting_depth_10000": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: JSON nesting deeper than 100 levels refused (text door)"
+      },
+      "nesting_depth_101": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: JSON nesting deeper than 100 levels refused (text door)"
+      },
+      "invalid_utf8": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: not valid UTF-8 ('utf-8' codec can't decode byte 0xff in position 21: invalid start byte); re-save the file as UTF-8 JSON"
+      },
+      "lone_surrogate_name": {
+        "exit": 2,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate: refusing input text: input: lone surrogate in a string refused at the text door (it cannot be printed or encoded as UTF-8)"
+      }
+    },
+    "B3_gate_text": {
+      "duplicate_teams_1_then_4": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: duplicate key 'teams' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_teams_4_then_1": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: duplicate key 'teams' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_identical_teams": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: duplicate key 'teams' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_vulnerability_0_then_0.9": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: duplicate key 'vulnerability' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "nan_metadata": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: NaN is not valid JSON and is refused at the text door (write a finite number)"
+      },
+      "integer_5000_digits": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: integer with more than 30 digits refused at the text door (oversized integer)"
+      },
+      "nesting_depth_10000": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: JSON nesting deeper than 100 levels refused (text door)"
+      },
+      "invalid_utf8": {
+        "exit": 3,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "mawjgate gate: refusing candidate text: candidate payload: not valid UTF-8 ('utf-8' codec can't decode byte 0xff in position 7: invalid start byte); re-save the file as UTF-8 JSON"
+      }
+    },
+    "B4_model_text": {
+      "duplicate_kappa_1.0_then_shipped": {
+        "outcome": "refused",
+        "error": "model artifact: duplicate key 'safety_kappa' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "duplicate_kappa_shipped_then_1.0": {
+        "outcome": "refused",
+        "error": "model artifact: duplicate key 'safety_kappa' — the file says two things and only the last would be scored; keep one value per key"
+      },
+      "nan_extra": {
+        "outcome": "refused",
+        "error": "model artifact: NaN is not valid JSON and is refused at the text door (write a finite number)"
+      },
+      "deep_extra": {
+        "outcome": "refused",
+        "error": "model artifact: JSON nesting deeper than 100 levels refused (text door)"
+      },
+      "integer_5000_digits": {
+        "outcome": "refused",
+        "error": "model artifact: integer with more than 30 digits refused at the text door (oversized integer)"
+      },
+      "invalid_utf8": {
+        "outcome": "refused",
+        "error": "model artifact: not valid UTF-8 ('utf-8' codec can't decode byte 0xff in position 7: invalid start byte); re-save the file as UTF-8 JSON"
+      }
+    },
+    "B4_shipped_fingerprint": "e7a1384f69cc3bb4",
+    "B5_controls": {
+      "example_assess_json": {
+        "exit": 0,
+        "stdout_sha256": "633ce202f91d0dfc686ddd93dea163c7624c16b8a0af234cafcfa8e59a8aa617",
+        "stderr": ""
+      },
+      "example_assess_sheet": {
+        "exit": 0,
+        "stdout_sha256": "722231b239e44dcfc67f847a8a4a16f44dc1e9c14161ccc097a358bad717dff6",
+        "stderr": ""
+      },
+      "gate_baseline_vs_baseline": {
+        "exit": 0,
+        "stdout_sha256": "6c8730926bd164567469888b406e82b7c291800dcf0057c09913223508ec1eb0",
+        "stderr": ""
+      },
+      "gate_regressed": {
+        "exit": 1,
+        "stdout_sha256": "71421199964fc6c4ae9bdcdde5798b6a6145f45f7eb62b8dff548b7459491676",
+        "stderr": ""
+      },
+      "valid_metadata_depth50_bigint30": {
+        "exit": 0,
+        "stdout_sha256": "633ce202f91d0dfc686ddd93dea163c7624c16b8a0af234cafcfa8e59a8aa617",
+        "stderr": ""
+      },
+      "arabic_and_emoji_pair_name": {
+        "exit": 0,
+        "stdout_sha256": "e7b756d105296038750cfb8a83e31fb4544229ed852a9822a6434dcdc09e59dc",
+        "stderr": ""
+      }
+    }
+  },
+  "bars": {
+    "B1": true,
+    "B2": true,
+    "B3": true,
+    "B4": true,
+    "B5": true
+  },
+  "residuals": [
+    "identical-value duplicates are refused too: the text is ambiguous even when both copies agree today",
+    "dict-API callers (assess(payload), compare_payloads, validate_model on an already-parsed dict) bypass the text door by construction; the parsed-dict contracts still apply",
+    "integers over 30 digits and nesting over 100 are refused at the text door even inside _-metadata",
+    "headline metrics unchanged, not re-run"
+  ]
+}
